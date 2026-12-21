@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Teez — Investor Deck</title>
+<link rel="icon" href="/favicon.ico" />
+<style>
+/* ============================================================
+   TEEZ STYLEGUIDE TOKENS (from apps/web/src/app/globals.css — dark default)
+   ============================================================ */
+:root {
+  --bg: #0c1117;
+  --bg-card: #141b23;
+  --bg-card-hover: #1a232d;
+  --bg-section-alt: #0f161d;
+  --green: #4ade80;
+  --green-dim: #22c55e;
+  --green-dark: #166534;
+  --green-glow: rgba(74, 222, 128, 0.15);
+  --text-primary: #e2e8f0;
+  --text-dim: #94a3b8;
+  --text-muted: #64748b;
+  --border: #1e293b;
+  --divider-strong: #334155;
+  --success-bg: rgba(74, 222, 128, 0.12);
+  --success-fg: #4ade80;
+  --success-border: rgba(74, 222, 128, 0.30);
+  --danger-bg: rgba(239, 68, 68, 0.15);
+  --danger-fg: #f87171;
+  --danger-border: rgba(239, 68, 68, 0.30);
+  --warning-fg: #fbbf24;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: "SF Mono", "JetBrains Mono", "Fira Code", ui-monospace, Menlo, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+.text-gradient {
+  background: linear-gradient(135deg, var(--green-dim), var(--green));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ============================================================
+   BACKGROUND ANIMATION (continuous spreadsheet-grid)
+   ============================================================ */
+#bg-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+.bg-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 100% 95% at 50% 45%, transparent 60%, rgba(12,17,23,0.55) 100%);
+}
+
+/* ============================================================
+   STAGE — 16:9 landscape, scales to viewport
+   ============================================================ */
+.deck {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+}
+.stage {
+  position: relative;
+  width: min(94vw, calc(94vh * 16 / 9));
+  height: min(94vh, calc(94vw * 9 / 16));
+  container-type: size;
+  border: 1px solid var(--border);
+  border-radius: 1cqi;
+  background: linear-gradient(180deg, rgba(16,22,30,0.46), rgba(12,17,23,0.58));
+  backdrop-filter: blur(3px);
+  box-shadow: 0 4cqi 12cqi rgba(0,0,0,0.55), 0 0 0 1px rgba(74,222,128,0.04);
+  overflow: hidden;
+}
+
+/* ============================================================
+   SLIDES
+   ============================================================ */
+.slide {
+  position: absolute;
+  inset: 0;
+  padding: 7cqi 8cqi;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(2cqi);
+  transition: opacity .5s ease, transform .5s ease, visibility .5s;
+}
+.slide.active { opacity: 1; visibility: visible; transform: none; }
+.slide.pivot { justify-content: flex-start; padding-top: 8cqi; }
+
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 1.3cqi;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--green);
+  margin-bottom: 2.4cqi;
+  display: flex;
+  align-items: center;
+  gap: 1cqi;
+}
+.eyebrow::before {
+  content: "";
+  width: 2.2cqi;
+  height: 1px;
+  background: var(--green);
+}
+.slide h1 {
+  font-size: 7.2cqi;
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+.slide h2 {
+  font-size: 4.6cqi;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  margin-bottom: 2.4cqi;
+}
+.lead {
+  font-size: 2.3cqi;
+  line-height: 1.4;
+  color: var(--text-dim);
+  max-width: 78%;
+  margin-top: 2.2cqi;
+}
+.body-sm { font-size: 1.7cqi; line-height: 1.5; color: var(--text-dim); }
+
+/* placeholder marker so empty pages read clearly while we fill them */
+.placeholder {
+  margin-top: 3cqi;
+  padding: 2.4cqi 3cqi;
+  border: 1px dashed var(--divider-strong);
+  border-radius: 1cqi;
+  background: rgba(255,255,255,0.015);
+  color: var(--text-muted);
+  font-size: 1.5cqi;
+  font-family: var(--mono);
+  max-width: 70%;
+}
+.placeholder b { color: var(--text-dim); }
+
+/* generic content helpers */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4cqi; margin-top: 3cqi; }
+.grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.8cqi; margin-top: 3cqi; }
+.grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 1.6cqi; margin-top: 3cqi; }
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 1.2cqi;
+  padding: 2.4cqi;
+  transition: border-color .25s ease, transform .25s ease;
+}
+.card:hover { border-color: var(--green-dark); transform: translateY(-0.4cqi); }
+.card .num { font-family: var(--mono); font-size: 1.2cqi; color: var(--green); letter-spacing: .2em; }
+.card h3 { font-size: 1.95cqi; margin: 1cqi 0 .8cqi; font-weight: 650; }
+.card p { font-size: 1.45cqi; line-height: 1.45; color: var(--text-dim); }
+
+.metric { font-size: 5cqi; font-weight: 750; line-height: 1; }
+.metric.green { color: var(--green); }
+
+.deepdive-btn {
+  margin-top: 3.4cqi;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 1cqi;
+  background: var(--green);
+  color: var(--bg);
+  font-weight: 650;
+  font-size: 1.6cqi;
+  padding: 1.3cqi 2.4cqi;
+  border: none;
+  border-radius: 0.9cqi;
+  cursor: pointer;
+  transition: background .2s ease, transform .2s ease;
+}
+.deepdive-btn:hover { background: var(--green-dim); transform: translateY(-0.3cqi); }
+.deepdive-btn .arrow { transition: transform .2s ease; }
+.deepdive-btn:hover .arrow { transform: translateX(0.5cqi); }
+
+/* ============================================================
+   CHROME — wordmark, counter, nav, menu
+   ============================================================ */
+.chrome { position: absolute; z-index: 5; font-family: var(--mono); }
+.wordmark {
+  top: 4cqi; left: 8cqi;
+  font-size: 1.7cqi; font-weight: 700; letter-spacing: 0.3em;
+  color: var(--text-primary);
+}
+.wordmark .dot { color: var(--green); }
+.counter {
+  top: 4cqi; right: 8cqi;
+  font-size: 1.3cqi; letter-spacing: 0.2em; color: var(--text-muted);
+}
+.section-tag {
+  top: 4cqi; left: 50%; transform: translateX(-50%);
+  font-size: 1.2cqi; letter-spacing: 0.22em; text-transform: uppercase; color: var(--text-dim);
+}
+
+.nav {
+  position: absolute;
+  z-index: 5;
+  bottom: 3.4cqi; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 2cqi;
+}
+.nav .arrow-btn {
+  width: 3.4cqi; height: 3.4cqi;
+  border-radius: 50%;
+  border: 1px solid var(--divider-strong);
+  background: rgba(20,27,35,0.6);
+  color: var(--text-dim);
+  font-size: 1.6cqi;
+  cursor: pointer;
+  display: grid; place-items: center;
+  transition: all .2s ease;
+}
+.nav .arrow-btn:hover { border-color: var(--green); color: var(--green); }
+.dots { display: flex; gap: 1.1cqi; align-items: center; }
+.dot-nav {
+  width: 1cqi; height: 1cqi; border-radius: 50%;
+  background: var(--divider-strong);
+  cursor: pointer; transition: all .25s ease; border: none; padding: 0;
+}
+.dot-nav.active { background: var(--green); width: 2.6cqi; border-radius: 0.5cqi; }
+.dot-nav:hover { background: var(--green-dim); }
+
+.menu-btn {
+  position: absolute; z-index: 6;
+  bottom: 3.4cqi; right: 8cqi;
+  font-family: var(--mono); font-size: 1.2cqi; letter-spacing: .15em;
+  color: var(--text-muted); background: none; border: none; cursor: pointer;
+  text-transform: uppercase;
+}
+.menu-btn:hover { color: var(--green); }
+
+.menu-overlay {
+  position: absolute; inset: 0; z-index: 20;
+  background: rgba(255,255,255,0.97);
+  backdrop-filter: blur(8px);
+  display: none;
+  flex-direction: column; justify-content: center;
+  padding: 9cqi;
+}
+.menu-overlay.open { display: flex; }
+.menu-overlay h4 {
+  font-family: var(--mono); font-size: 1.2cqi; letter-spacing: .3em;
+  text-transform: uppercase; color: var(--green); margin-bottom: 3cqi;
+}
+.menu-list { display: grid; grid-template-columns: 1fr 1fr; gap: 1cqi 6cqi; }
+.menu-item {
+  display: flex; align-items: baseline; gap: 1.6cqi;
+  font-size: 2.4cqi; font-weight: 600; color: var(--text-dim);
+  background: none; border: none; text-align: left; cursor: pointer;
+  padding: 0.8cqi 0; transition: color .2s ease;
+}
+.menu-item:hover { color: var(--text-primary); }
+.menu-item .mi-num { font-family: var(--mono); font-size: 1.3cqi; color: var(--text-muted); width: 3cqi; }
+.menu-close {
+  position: absolute; top: 5cqi; right: 8cqi;
+  font-size: 2.6cqi; color: var(--text-dim); background: none; border: none; cursor: pointer;
+}
+.menu-close:hover { color: var(--green); }
+
+/* ============================================================
+   DEEP-DIVE OVERLAY PAGES
+   ============================================================ */
+.deepdive {
+  position: absolute; inset: 0; z-index: 15;
+  background: var(--bg);
+  padding: 7cqi 8cqi;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+.deepdive.open { display: flex; }
+.deepdive .back {
+  align-self: flex-start;
+  display: inline-flex; align-items: center; gap: 1cqi;
+  font-family: var(--mono); font-size: 1.3cqi; letter-spacing: .1em;
+  color: var(--text-dim); background: none; border: 1px solid var(--divider-strong);
+  border-radius: 0.8cqi; padding: 1cqi 1.8cqi; cursor: pointer; margin-bottom: 3cqi;
+  transition: all .2s ease;
+}
+.deepdive .back:hover { border-color: var(--green); color: var(--green); }
+
+/* progress bar */
+.progress {
+  position: absolute; top: 0; left: 0; height: 2px; z-index: 7;
+  background: var(--green); width: 0%; transition: width .4s ease;
+}
+
+.hint {
+  position: fixed; bottom: 1.4vh; left: 50%; transform: translateX(-50%);
+  z-index: 3; font-family: var(--mono); font-size: 11px; letter-spacing: .12em;
+  color: var(--text-muted); opacity: .7;
+}
+
+/* ============================================================
+   V3 DENSITY GUARDS — keep content-heavy slides from
+   overflowing the fixed 16:9 stage and colliding with chrome
+   ============================================================ */
+.slide { padding: 6cqi 8cqi; }
+.slide h2 { margin-bottom: 1.8cqi; }
+.lead { margin-top: 1.6cqi; font-size: 2.1cqi; }
+.grid-2, .grid-3, .grid-4 { margin-top: 2.2cqi; }
+.card { padding: 1.9cqi 2cqi; }
+.grid-3 .card h3, .grid-4 .card h3 { font-size: 1.7cqi; margin: 0.7cqi 0 0.5cqi; }
+.grid-3 .card p, .grid-4 .card p { font-size: 1.35cqi; line-height: 1.4; }
+.grid-2 .card p { font-size: 1.55cqi; line-height: 1.45; }
+.metric { font-size: 3.8cqi; }
+.card .num { font-size: 1.1cqi; }
+
+/* ============================================================
+   COMPETITION MATRIX (dark)
+   ============================================================ */
+.cmp { width: 100%; border-collapse: collapse; margin-top: 1.2cqi; }
+.cmp th, .cmp td { padding: 0.72cqi 0.6cqi; text-align: center; border-bottom: 1px solid var(--border); }
+.cmp thead th { vertical-align: bottom; font-size: 1.3cqi; font-weight: 650; color: var(--text-dim); line-height: 1.12; }
+.cmp thead th .k { display: block; font-family: var(--mono); font-size: 0.85cqi; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); margin-top: 0.5cqi; font-weight: 500; }
+.cmp td.rl, .cmp th.rl { text-align: left; width: 27%; color: var(--text-primary); font-size: 1.4cqi; font-weight: 500; }
+.cmp .teez { background: var(--success-bg); }
+.cmp thead th.teez { color: var(--green); font-weight: 750; font-size: 1.55cqi; border-top: 2px solid var(--green); border-left: 2px solid var(--green); border-right: 2px solid var(--green); border-radius: 0.6cqi 0.6cqi 0 0; }
+.cmp thead th.teez .k { color: var(--green-dim); }
+.cmp td.teez { border-left: 2px solid var(--green); border-right: 2px solid var(--green); }
+.cmp tbody tr:last-child td.teez { border-bottom: 2px solid var(--green); border-radius: 0 0 0.6cqi 0.6cqi; }
+.cmp .mkc { font-size: 1.65cqi; font-weight: 800; line-height: 1; }
+.cmp .y { color: var(--green); }
+.cmp .n { color: var(--danger-fg); }
+.cmp .p { color: var(--warning-fg); }
+.cmp .na { color: var(--text-muted); }
+
+/* ============================================================
+   HOW-IT-WORKS SCHEMATIC — animated end-to-end pipeline
+   ============================================================ */
+.flow { position: relative; margin-top: 2cqi; }
+.flow-row { display: flex; align-items: stretch; justify-content: space-between; margin-bottom: 8.5cqi; }
+.fnode {
+  flex: 0 0 auto; width: 12.2cqi; position: relative; z-index: 2;
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 1cqi;
+  padding: 1.3cqi 0.9cqi; text-align: center;
+  animation: fpulse 7.2s ease-in-out infinite;
+}
+.fbadge {
+  width: 2.9cqi; height: 2.9cqi; margin: 0 auto 0.9cqi; border-radius: 50%;
+  border: 1px solid var(--green-dark); display: grid; place-items: center;
+  font-family: var(--mono); font-size: 1.15cqi; color: var(--green); background: var(--green-glow);
+}
+.fnode .ft { font-family: var(--mono); font-size: 0.9cqi; letter-spacing: .12em; text-transform: uppercase; color: var(--green); margin-bottom: 0.5cqi; }
+.fnode .fh { font-size: 1.45cqi; font-weight: 650; line-height: 1.08; margin-bottom: 0.5cqi; }
+.fnode .fs { font-size: 1.05cqi; color: var(--text-dim); line-height: 1.25; }
+
+.fconn { flex: 1 1 auto; align-self: center; position: relative; height: 2px; background: var(--divider-strong); margin: 0 0.4cqi; z-index: 1; }
+.fconn .fdot, .fbranch-line .fdot {
+  position: absolute; width: 1.15cqi; height: 1.15cqi; border-radius: 50%;
+  background: var(--green); box-shadow: 0 0 1.4cqi var(--green); opacity: 0;
+}
+.fconn .fdot { top: 50%; transform: translate(-50%, -50%); animation: fdot 7.2s linear infinite; }
+
+/* comp-agent branch, anchored below the Excel node */
+.fbranch {
+  position: absolute; top: calc(100% + 3cqi); left: 0; width: 100%; z-index: 3;
+  background: var(--bg-card); border: 1px dashed var(--green-dim); border-radius: 1cqi;
+  padding: 1cqi 0.8cqi; text-align: center;
+  animation: fpulse 7.2s ease-in-out infinite; animation-delay: 3s;
+}
+.fbranch .ft { font-family: var(--mono); font-size: 0.85cqi; letter-spacing: .1em; text-transform: uppercase; color: var(--green); margin-bottom: 0.4cqi; }
+.fbranch .fh { font-size: 1.25cqi; font-weight: 650; line-height: 1.1; }
+.fbranch-line { position: absolute; top: 100%; left: 50%; width: 2px; height: 3cqi; background: var(--divider-strong); z-index: 1; }
+.fbranch-line .fdot { left: 50%; transform: translate(-50%, -50%); animation: fdotup 7.2s linear infinite; animation-delay: 3.2s; }
+
+.flow-cap { margin-top: 1cqi; font-family: var(--mono); font-size: 1.15cqi; color: var(--text-muted); letter-spacing: .03em; text-align: center; }
+.flow-cap b { color: var(--green); font-weight: 600; }
+
+@keyframes fpulse {
+  0%, 100% { border-color: var(--border); box-shadow: none; }
+  4%, 13% { border-color: var(--green); box-shadow: 0 0 2.6cqi var(--green-glow); }
+  22% { border-color: var(--border); box-shadow: none; }
+}
+@keyframes fdot {
+  0% { left: 0; opacity: 0; }
+  4% { opacity: 1; }
+  12% { left: 100%; opacity: 1; }
+  16%, 100% { left: 100%; opacity: 0; }
+}
+@keyframes fdotup {
+  0% { top: 100%; opacity: 0; }
+  4% { opacity: 1; }
+  12% { top: 0; opacity: 1; }
+  16%, 100% { top: 0; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fnode, .fbranch { animation: none !important; }
+  .fconn .fdot, .fbranch-line .fdot { display: none; }
+}
+
+/* embedded end-to-end demo film */
+.demo-embed { height: 39cqi; aspect-ratio: 16 / 9; margin: 0 auto; position: relative;
+  border-radius: 1.2cqi; overflow: hidden; border: 1px solid var(--divider-strong);
+  box-shadow: 0 2cqi 6cqi rgba(31,35,41,.18); background: #ffffff; }
+.demo-embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+/* ===== v5 additions ===== */
+.section-tag { display: none; }               /* eyebrow already names the slide */
+.strip { margin-top: 2cqi; padding: 1.5cqi 2cqi; border: 1px solid var(--border); border-left: 3px solid var(--green);
+  border-radius: 0.8cqi; background: rgba(16,124,65,0.05); font-size: 1.55cqi; line-height: 1.45; color: var(--text-dim); }
+.chips { display: flex; gap: 1.2cqi; justify-content: center; margin-top: 1.6cqi; }
+.chip { font-family: var(--mono); font-size: 1.15cqi; letter-spacing: .06em; color: var(--green);
+  border: 1px solid var(--green-dark); background: var(--green-glow); border-radius: 2cqi; padding: 0.6cqi 1.6cqi; }
+.demo-embed { height: 34cqi; }
+.card .num { letter-spacing: .14em; }
+.no-anim .slide { transition: none !important; }
+.slide h2 { font-size: 3.9cqi; margin-bottom: 1.2cqi; }
+.lead { font-size: 1.9cqi; margin-top: 1.2cqi; }
+.strip { font-size: 1.35cqi; padding: 1.1cqi 1.6cqi; margin-top: 1.4cqi; }
+.slide .body-sm { font-size: 1.2cqi !important; line-height: 1.45; }
+.grid-2, .grid-3, .grid-4 { margin-top: 1.8cqi; }
+.card { padding: 1.5cqi 1.8cqi; }
+.cmp th, .cmp td { padding: 0.5cqi 0.6cqi; }
+.cmp td.rl, .cmp th.rl { font-size: 1.3cqi; }
+.eyebrow { margin-bottom: 1.6cqi; }
+.card p.calc { margin-top: 0.9cqi; font-family: var(--mono); font-size: 1.05cqi; letter-spacing: .04em; color: var(--text-muted); }
+.maxrow { margin-top: 1.6cqi; display: flex; align-items: center; justify-content: space-between; padding: 1.4cqi 2cqi; border: 1px solid var(--green-dark); border-radius: 1.2cqi; background: rgba(74,222,128,0.06); }
+.maxv { font-size: 4cqi; font-weight: 800; color: var(--green); line-height: 1; }
+.maxl { font-size: 1.4cqi; color: var(--text-dim); margin-top: 0.5cqi; }
+.maxr { font-family: var(--mono); font-size: 1.6cqi; color: var(--text-primary); }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2cqi; margin-top: 1.2cqi; }
+.step { background: var(--bg-card); border: 1px solid var(--border); border-radius: 1cqi; padding: 1.2cqi 1.4cqi; }
+.step.sim { border-style: dashed; border-color: var(--green-dark); }
+.step .sn { font-family: var(--mono); font-size: 1.05cqi; letter-spacing: .18em; color: var(--green); display: flex; justify-content: space-between; align-items: center; }
+.step .tag { font-size: 0.8cqi; letter-spacing: .12em; color: var(--warning-fg); border: 1px solid var(--warning-fg); border-radius: 0.5cqi; padding: 0.15cqi 0.5cqi; }
+.step h4 { font-size: 1.45cqi; font-weight: 650; margin: 0.6cqi 0 0.4cqi; line-height: 1.15; }
+.step p { font-size: 1.12cqi; line-height: 1.35; color: var(--text-dim); }
+.legend { margin-top: 1cqi; font-family: var(--mono); font-size: 1.05cqi; letter-spacing: .06em; color: var(--text-muted); text-align: center; }
+.scen-wrap { margin-top: 1.4cqi; }
+.scen-title { font-family: var(--mono); font-size: 1.1cqi; letter-spacing: .14em; color: var(--green); margin-bottom: 0.8cqi; }
+.scen { width: 100%; border-collapse: collapse; }
+.scen th, .scen td { padding: 0.45cqi 1.2cqi; border-bottom: 1px solid var(--border); text-align: right; font-size: 1.6cqi; color: var(--text-primary); }
+.scen th:first-child, .scen td:first-child { text-align: left; }
+.scen th { font-size: 1.3cqi; font-weight: 650; color: var(--text-dim); }
+.scen td { font-weight: 650; }
+.scen td:not(:first-child) { color: var(--green); }
+.scen span { display: block; font-family: var(--mono); font-size: 0.95cqi; font-weight: 400; letter-spacing: .05em; color: var(--text-muted); margin-top: 0.2cqi; }
+.scen em { font-style: normal; font-family: var(--mono); font-size: 1cqi; font-weight: 400; color: var(--text-muted); margin-left: 0.8cqi; }
+.scen-note { margin-top: 0.7cqi; font-size: 1.3cqi; color: var(--text-dim); }
+.card p.quote { margin-top: 1.1cqi; padding-top: 1cqi; border-top: 1px solid var(--border); font-style: italic; color: var(--text-primary); font-size: 1.35cqi; line-height: 1.4; }
+.card p.quote .src { display: block; margin-top: 0.5cqi; font-style: normal; font-family: var(--mono); font-size: 1cqi; letter-spacing: .06em; color: var(--text-muted); }
+/* ---- adaptive reuse version additions ---- */
+.card p.learn { margin-top: 0.9cqi; padding-top: 0.8cqi; border-top: 1px solid var(--border); color: var(--text-primary); }
+.card p.learn b { display: block; font-family: var(--mono); font-size: 0.95cqi; letter-spacing: .14em; text-transform: uppercase; color: var(--green); font-weight: 600; margin-bottom: 0.35cqi; }
+.band { margin-top: 1.6cqi; padding: 1.3cqi 2.2cqi; border: 1px solid var(--border); border-radius: 1cqi; background: var(--bg-section-alt); }
+.band .band-k { font-family: var(--mono); font-size: 1.05cqi; letter-spacing: .2em; color: var(--green); }
+.band p { font-size: 1.4cqi; line-height: 1.45; color: var(--text-dim); margin-top: 0.5cqi; }
+.status { display: inline-block; margin-left: 0.6cqi; padding: 0.15cqi 0.7cqi; border-radius: 99px; font-size: 0.85cqi; letter-spacing: .08em; text-transform: uppercase; vertical-align: middle; border: 1px solid var(--border); color: var(--text-dim); }
+.status.built { color: var(--success-fg); background: var(--success-bg); border-color: var(--success-border); }
+.status.wip { color: var(--warning-fg); border-color: rgba(251,191,36,.35); background: rgba(251,191,36,.10); }
+.src-line { margin-top: 1.2cqi; font-family: var(--mono); font-size: 0.9cqi; letter-spacing: .04em; color: var(--text-muted); }
+.num.numrow { display: flex; justify-content: space-between; align-items: center; text-transform: uppercase; }
+.num.numrow .status { margin-left: 0; letter-spacing: .06em; }
+.slide.market .metric { font-size: 3.3cqi; }
+.slide.market .maxrow { margin-top: 1.2cqi; padding: 1cqi 2cqi; gap: 2cqi; }
+.slide.market .maxv { font-size: 3cqi; }
+.slide.market .maxl { font-size: 1.25cqi; margin-top: 0.3cqi; }
+.slide.market .maxr { font-size: 1.3cqi; text-align: right; }
+.slide.pivot .band { margin-top: 1.2cqi; padding: 1cqi 2cqi; }
+.slide.pivot { padding-top: 7.4cqi; }
+.slide.pivot .card p.learn { margin-top: 0.7cqi; padding-top: 0.6cqi; }
+.stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 1.6cqi; margin-top: 1.3cqi; padding: 1.1cqi 2cqi; border: 1px solid var(--green-dark); border-radius: 1cqi; background: rgba(74,222,128,0.06); }
+.stats b { display: block; font-size: 2.9cqi; font-weight: 750; line-height: 1; color: var(--green); }
+.stats span { display: block; margin-top: 0.45cqi; font-size: 1.15cqi; line-height: 1.3; color: var(--text-dim); }
+.slide.pivot .grid-2 .card p { font-size: 1.4cqi; }
+.demo-head { display: flex; align-items: center; justify-content: space-between; gap: 2cqi; margin-bottom: 1.4cqi; }
+.loom-link { flex: none; font-family: var(--mono); font-size: 1.15cqi; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; color: var(--green); padding: 0.7cqi 1.4cqi; border: 1px solid var(--green-dark); border-radius: 99px; background: var(--success-bg); }
+.loom-link:hover { border-color: var(--green); background: rgba(74,222,128,0.2); }
+.stats.stats-3 { grid-template-columns: repeat(3,1fr); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6cqi; margin-top: 1.4cqi; }
+.pair > div { padding: 1.1cqi 2cqi; border: 1px solid var(--green-dark); border-radius: 1cqi; background: rgba(74,222,128,0.06); }
+.pair .band-k { display: block; font-family: var(--mono); font-size: 1.05cqi; letter-spacing: .2em; color: var(--green); margin-bottom: 0.5cqi; }
+.pair b { font-size: 3cqi; font-weight: 750; line-height: 1; color: var(--green); }
+.pair .pair-l { margin-left: 0.7cqi; font-size: 1.3cqi; color: var(--text-dim); }
+.slide.pivot .stats { margin-top: 1.1cqi; padding: 0.85cqi 2cqi; }
+.slide.pivot .stats b { font-size: 2.5cqi; }
+.slide.pivot .stats span { margin-top: 0.3cqi; }
+.slide.pivot .band { margin-top: 1.1cqi; padding: 0.85cqi 2cqi; }
+.road { display: inline-block; width: 1.25cqi; height: 1.25cqi; border-radius: 50%; border: 0.16cqi solid var(--green); background: linear-gradient(90deg, var(--green) 50%, transparent 50%); vertical-align: middle; }
+.road.sm { width: 0.85cqi; height: 0.85cqi; border-width: 0.12cqi; }
+/* ============ LIGHT THEME (palette from teez-landing/style.css) ============ */
+:root {
+  --bg: #F6F7F8; --bg-card: #ffffff; --bg-card-hover: #F6F7F8; --bg-section-alt: #F6F7F8;
+  --green: #107C41; --green-dim: #0E6B38; --green-dark: #A9D3BB; --green-glow: rgba(16,124,65,0.15);
+  --text-primary: #1F2329; --text-dim: #5B6168; --text-muted: #7A8088;
+  --border: #D8DBDF; --divider-strong: #C4C8CD;
+  --success-bg: rgba(16,124,65,0.10); --success-fg: #107C41; --success-border: rgba(16,124,65,0.30);
+  --danger-bg: rgba(179,38,30,0.10); --danger-fg: #B3261E; --danger-border: rgba(179,38,30,0.30);
+  --warning-fg: #B7791F;
+}
+.bg-vignette { background: radial-gradient(ellipse 100% 95% at 50% 45%, transparent 60%, rgba(216,219,223,0.55) 100%); }
+.stage { background: linear-gradient(180deg, rgba(255,255,255,0.90), rgba(255,255,255,0.94)); box-shadow: 0 2cqi 8cqi rgba(31,35,41,0.14), 0 0 0 1px rgba(16,124,65,0.05); }
+.nav .arrow-btn { background: rgba(255,255,255,0.85); }
+.placeholder { background: rgba(31,35,41,0.02); }
+.maxrow, .stats, .pair > div { background: rgba(16,124,65,0.06); }
+.status.wip { border-color: rgba(183,121,31,0.40); background: rgba(183,121,31,0.10); }
+.loom-link:hover { background: rgba(16,124,65,0.18); }
+.card { box-shadow: 0 0.15cqi 0.5cqi rgba(31,35,41,0.05); }
+.src-line a { color: inherit; text-decoration: underline; text-underline-offset: 0.22em; text-decoration-color: var(--divider-strong); }
+.src-line a:hover { color: var(--green); text-decoration-color: var(--green); }
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+<div class="bg-vignette"></div>
+
+<div class="deck">
+  <div class="stage" id="stage">
+    <div class="progress" id="progress"></div>
+
+    <!-- CHROME -->
+    <div class="chrome wordmark">TEEZ<span class="dot">.</span></div>
+    <div class="chrome counter" id="counter">01 / 11</div>
+    <div class="chrome section-tag" id="sectionTag">Title</div>
+
+    <!-- ========================= SLIDES ========================= -->
+
+    <!-- 1 · COVER -->
+    <section class="slide active" data-tag="Title">
+      <div class="eyebrow">Teez · Pre-Seed · December 2026</div>
+      <h1 style="font-size:6.2cqi;">Adaptive reuse<br/><span class="text-gradient">housing platform</span></h1>
+      <p class="lead">Turning distressed buildings into affordable housing, with buyers, sellers and agencies in one place.</p>
+    </section>
+
+    <!-- RETRO 1 OF 3 · UNDERWRITING: PRODUCT (traction from the prior deck; registry count from production database, Dec 14 2026) -->
+    <section class="slide pivot" data-tag="Retro 1 · Underwriting">
+      <div class="eyebrow">How We Got Here · 1 of 3</div>
+      <h2 style="font-size:3.3cqi;margin-bottom:0.4cqi;">End-to-end multifamily underwriting <span class="text-gradient">in Excel.</span></h2>
+      <div class="grid-3">
+        <div class="card">
+          <div class="num">WHY</div>
+          <h3>Slow, manual underwriting</h3>
+          <p>Teams build far more models than deals they close, by hand, in Excel.</p>
+        </div>
+        <div class="card">
+          <div class="num">WHAT WE BUILT</div>
+          <h3>End-to-end underwriting</h3>
+          <p>Fills the team's own Excel model from the deal documents, sources every number and re-underwrites as real numbers arrive. Backed by a 545,000-property registry.</p>
+        </div>
+        <div class="card">
+          <div class="num">MARKET</div>
+          <h3>Sponsors and emerging GPs</h3>
+          <p>Sub-scale sponsors, family offices and emerging GPs without an analyst bench.</p>
+        </div>
+      </div>
+      <div class="stats">
+        <div><b>3</b><span>Design partners</span></div>
+        <div><b>1</b><span>Signed LOI</span></div>
+        <div><b>32</b><span>Users onboarded</span></div>
+        <div><b>400+</b><span>Deals analyzed</span></div>
+      </div>
+      <div class="band">
+        <span class="band-k">KEY TAKEAWAY</span>
+        <p>First-pass underwriting on plain value-add deals is being commoditized by general AI.</p>
+      </div>
+    </section>
+
+    <!-- RETRO 1 OF 3 · UNDERWRITING: VISION AND BUSINESS MODEL (figures carried from the prior deck; beachhead revenue range spans 400 to 2,500 teams, wider than the 400-800 target. FOUNDER: confirm) -->
+    <section class="slide market" data-tag="Retro 1 · Vision &amp; Model">
+      <div class="eyebrow">How We Got Here · 1 of 3</div>
+      <h2 style="font-size:3.3cqi;margin-bottom:0.4cqi;">Vision and business model</h2>
+      <div class="grid-3">
+        <div class="card">
+          <div class="num">VISION</div>
+          <h3>Agents for all financial analysis in Excel</h3>
+          <p>Underwriting first. Then IC memos, post-close analysis, investor reporting, tax and accounting.</p>
+        </div>
+        <div class="card">
+          <div class="num">BEACHHEAD TARGET</div>
+          <div class="metric green">400–800</div>
+          <h3>Acquisition teams</h3>
+          <p>Lean teams running about 100 models a month on $5M to $50M deals.</p>
+        </div>
+        <div class="card">
+          <div class="num">PRICING MODEL</div>
+          <div class="metric green">$24–36k<span style="font-size:1.4cqi;color:var(--text-muted);"> /yr</span></div>
+          <h3>One team subscription</h3>
+          <p>Priced at a fraction of a junior analyst on the customer's team.</p>
+        </div>
+      </div>
+      <div class="pair">
+        <div><span class="band-k">BEACHHEAD REVENUE</span><b>$10–90M</b><span class="pair-l">a year</span></div>
+        <div><span class="band-k">TAM</span><b>~$1.1B</b><span class="pair-l">a year</span></div>
+      </div>
+    </section>
+
+    <!-- 6 · DEMO (animated film built from teez-mvp-demo-script.md, 2026-11-02) -->
+    <section class="slide" data-tag="Demo">
+      <div class="eyebrow">How We Got Here · 1 of 3</div>
+      <div class="demo-head">
+        <h2 style="font-size:3.4cqi;margin-bottom:0;">Underwriting demo</h2>
+        <a class="loom-link" href="https://www.loom.com/share/2c237988d27c4798a3859749307e8a77" target="_blank" rel="noopener">&#9654; Watch the real product demo</a>
+      </div>
+      <div class="demo-embed"><iframe id="demoFrame" data-src="demo/teez-demo-v3.html" title="Teez — workflow demo"></iframe></div>
+    </section>
+
+    <!-- RETRO 2 OF 3 · TAX REASSESSMENT (description from packages/agent-core/src/tools/tax-reassessment.ts; county counts from county_tax_rules, Dec 14 2026; rows are researched, not yet human-verified) -->
+    <section class="slide pivot" data-tag="Retro 2 · Tax">
+      <div class="eyebrow">How We Got Here · 2 of 3</div>
+      <h2 style="font-size:3.3cqi;margin-bottom:0.4cqi;">Property tax reassessment, <span class="text-gradient">built into underwriting.</span></h2>
+      <div class="grid-3">
+        <div class="card">
+          <div class="num">WHY</div>
+          <h3>The biggest line that moves NOI</h3>
+          <p>A sale can reset a property's assessment, so the buyer's tax bill is not the seller's. No other expense line changes NOI as much at purchase.</p>
+        </div>
+        <div class="card">
+          <div class="num">WHAT WE BUILT</div>
+          <h3>Accurate, complete tax reassessment</h3>
+          <p>Applies each county's reassessment rules, estimates the buyer's tax at the purchase price and projects it over the hold, in the model. Rules for 254 counties across 43 states.</p>
+        </div>
+        <div class="card">
+          <div class="num">MARKET</div>
+          <h3>A feature-sized market</h3>
+          <p>$5–66M a year by our model. Real, and too small to carry the company.</p>
+        </div>
+      </div>
+      <div class="band">
+        <span class="band-k">KEY TAKEAWAY</span>
+        <p>When anyone can build a workflow with agents, the moat is normalizing complexity and regulation. That is where the value lives.</p>
+      </div>
+    </section>
+
+    <!-- RETRO 3 OF 3 · DISTRESS TRACKER (data and usage from production database, Dec 14 2026; maturity figure is S&P Global's 2024 estimate, MBA's scheduled figure for 2027 is lower; operator preference is from founder's customer interviews. FOUNDER: key takeaway wording to confirm) -->
+    <section class="slide pivot" data-tag="Retro 3 · Distress">
+      <div class="eyebrow">How We Got Here · 3 of 3</div>
+      <div class="demo-head" style="margin-bottom:0.4cqi;">
+        <h2 style="font-size:3.3cqi;margin-bottom:0;">Distressed <span class="text-gradient">deal sourcing</span></h2>
+        <a class="loom-link" href="https://distress.teez.live" target="_blank" rel="noopener">&#9654; Open the live tracker</a>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <div class="num">WHY</div>
+          <h3>$1.26T of loans due in 2027</h3>
+          <p>S&amp;P Global expects maturities to peak next year. Operators we interviewed prefer distressed deals at today's rates.</p>
+        </div>
+        <div class="card">
+          <div class="num">WHAT WE BUILT</div>
+          <h3>Tracker and forecast model</h3>
+          <p>Live in Houston and Boise: 3,000 properties, 113,000 distress events, 45,000 loan documents. A machine learning forecast is in testing.</p>
+        </div>
+        <div class="card">
+          <div class="num">MARKET</div>
+          <h3>Brokers and buyers</h3>
+          <p>Listing and investment sales brokers, debt brokers, and the investors and buyers themselves.</p>
+        </div>
+      </div>
+      <div class="stats stats-3">
+        <div><b>13</b><span>Accounts added</span></div>
+        <div><b>23</b><span>AI searches run</span></div>
+        <div><b>16</b><span>Owner contact lookups</span></div>
+      </div>
+      <div class="band">
+        <span class="band-k">KEY TAKEAWAY</span>
+        <p>Distress signals work as a deal sourcing tool. The next step is a marketplace, because most of these deals don't pencil without a different capital stack.</p>
+      </div>
+    </section>
+
+    <!-- CURRENT PIVOT · WHY AFFORDABLE HOUSING (rent figure: Yardi Matrix, Dec 2025 report; tax credit figure: Novogradac; debt example is the illustrative 100-unit conversion in Teez_Pivot_Market_Research.md. FOUNDER: macro data to be updated from your research PDF) -->
+    <section class="slide pivot" data-tag="Why Affordable">
+      <div class="eyebrow">Current Pivot</div>
+      <h2 style="font-size:3.3cqi;margin-bottom:0.4cqi;">Why affordable housing</h2>
+      <div class="grid-3">
+        <div class="card">
+          <div class="num">WHY NOW</div>
+          <h3>Market-rate deals don't pencil</h3>
+          <p>1.9M apartments delivered from 2022 to 2025 slowed rent growth. The Fed raised rates again in September 2026, and the 10-year Treasury sits near 5%.</p>
+        </div>
+        <div class="card">
+          <div class="num">WHAT CHANGES THE MATH</div>
+          <h3>Affordable housing programs</h3>
+          <p>Tax exemptions, tax credit equity and soft loans change NOI and the capital stack. Affordable units go from 29% of apartment completions in 2025 to 38% by 2028.</p>
+        </div>
+        <div class="card">
+          <div class="num">WHY US</div>
+          <h3>The complexity we built for</h3>
+          <p>353 state and local rental housing programs, each with its own rules. Too complex and too specific for teams to build software around themselves.</p>
+        </div>
+      </div>
+      <div class="band">
+        <span class="band-k">VISION</span>
+        <p>Find distressed buildings, run eligibility and feasibility on each one, and connect buyers, sellers and local agencies on one platform.</p>
+      </div>
+      <div class="src-line">Sources: <a href="https://arbor.com/research/reports/affordable-housing-trends-report-fall-2026/" target="_blank" rel="noopener">Arbor Realty Trust and Chandan Economics, Affordable Housing Trends Report 2026</a> · <a href="https://www.yardimatrix.com/" target="_blank" rel="noopener">Yardi Matrix</a> · <a href="https://nlihc.org/rental-programs" target="_blank" rel="noopener">NLIHC</a></div>
+    </section>
+
+    <!-- 3 · THE OPPORTUNITY -->
+    <section class="slide" data-tag="Opportunity">
+      <h2>The Opportunity</h2>
+      <p class="lead">Distressed hotels and offices can become housing for a fraction of the cost of building new.</p>
+      <div class="grid-3">
+        <div class="card">
+          <div class="num">01 · SUPPLY</div>
+          <div class="metric green">~$132B</div>
+          <h3>Distressed commercial real estate</h3>
+          <p>Outstanding US distress in early 2026, with office about 44% of it. About $48B of hotel CMBS loans came due across 2025 and 2026.</p>
+        </div>
+        <div class="card">
+          <div class="num">02 · COST</div>
+          <div class="metric green">$144k<span style="font-size:1.4cqi;color:var(--text-muted);"> /unit</span></div>
+          <h3>For California's first hotel conversions</h3>
+          <p>Against $380k to $570k a unit for new affordable housing. State auditor sample of eight Homekey projects.</p>
+        </div>
+        <div class="card">
+          <div class="num">03 · FRICTION</div>
+          <div class="metric green">4 jobs</div>
+          <h3>Each with its own specialist</h3>
+          <p>Sourcing, program eligibility, the capital stack and the filings. The rules change by city, state and program.</p>
+        </div>
+      </div>
+      <p class="src-line">Sources: <a href="https://www.credaily.com/briefs/cre-lenders-finally-cut-losses-on-distressed-debt/" target="_blank" rel="noopener">MSCI via CRE Daily, 2026</a> · <a href="https://www.rentcafe.com/blog/?p=151240" target="_blank" rel="noopener">RentCafe, Dec 2026</a> · <a href="https://www.auditor.ca.gov/reports/2023-102-1/" target="_blank" rel="noopener">California State Auditor, 2024</a></p>
+    </section>
+
+    <!-- 4 · PRODUCT (status tags: built / in progress / next) -->
+    <section class="slide" data-tag="Product">
+      <div class="eyebrow">The Product</div>
+      <h2 style="font-size:3.4cqi;">From distressed building <span class="text-gradient">to funded conversion.</span></h2>
+      <div class="grid-4">
+        <div class="card">
+          <div class="num numrow"><span>Find</span><span class="status built">Built</span></div>
+          <h3>Distressed properties, early</h3>
+          <p>The distress tracker surfaces Houston apartments under loan, tax or physical stress today. Hotels and offices are next.</p>
+        </div>
+        <div class="card">
+          <div class="num numrow"><span>Qualify</span><span class="status next">Next</span></div>
+          <h3>Eligibility from the floorplan</h3>
+          <p>Upload floorplans or drawings. Teez checks them against the requirements of each affordable housing scenario.</p>
+        </div>
+        <div class="card">
+          <div class="num numrow"><span>Structure</span><span class="status wip">Partly built</span></div>
+          <h3>Capital stack in your proforma</h3>
+          <p>Local programs drop into the buyer's own Excel model, and Teez generates the capital stack scenarios.</p>
+        </div>
+        <div class="card">
+          <div class="num numrow"><span>File</span><span class="status next">Next</span></div>
+          <h3>Applications and permits</h3>
+          <p>Help preparing and submitting the forms and permits an affordable conversion needs.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ECOSYSTEM (DRAFT: seller and agency motivations are hypotheses to validate) -->
+    <section class="slide" data-tag="Ecosystem">
+      <h2>Ecosystem</h2>
+      <div class="grid-3">
+        <div class="card">
+          <div class="num">BUYERS</div>
+          <h3>Investors and developers</h3>
+          <p>Come for distressed deals they can't find elsewhere. Stay for eligibility and the capital stack on each one.</p>
+        </div>
+        <div class="card">
+          <div class="num">SELLERS</div>
+          <h3>Owners and lenders</h3>
+          <p>Come to reach buyers who can close, because the conversion math is already done.</p>
+        </div>
+        <div class="card">
+          <div class="num">AGENCIES</div>
+          <h3>Housing agencies and cities</h3>
+          <p>Come to receive applications that are complete and checked against their own program rules.</p>
+        </div>
+      </div>
+      <div class="band">
+        <span class="band-k">HOW TEEZ CONNECTS THEM</span>
+        <p>One shared record per deal: the building, its eligibility, its capital stack and its filings.</p>
+      </div>
+    </section>
+
+    <!-- MARKET AND BUSINESS MODEL (fee pool and agency figures are the scenario assumptions in Teez_Pivot_Market_Research.md, section 4 and Dec 14 addendum F; not validated. A fee tied to a sale may need a brokerage license: founder to check with counsel) -->
+    <section class="slide market" data-tag="Market &amp; Model">
+      <h2 style="font-size:3.3cqi;margin-bottom:0.4cqi;">Market and Business Model</h2>
+      <div class="grid-3">
+        <div class="card">
+          <div class="num">INVESTORS · TRANSACTION FEE</div>
+          <div class="metric green">$13–158M<span style="font-size:1.4cqi;color:var(--text-muted);"> /yr</span></div>
+          <h3>Fee at closing</h3>
+          <p>0.25% to 0.75% of the purchase price on deals sourced and qualified through Teez.</p>
+          <p class="calc">$5–21B of distressed assets sold a year × 0.25–0.75%</p>
+        </div>
+        <div class="card">
+          <div class="num">AGENCIES · ANNUAL CONTRACT</div>
+          <div class="metric green">$15M<span style="font-size:1.4cqi;color:var(--text-muted);"> /yr</span></div>
+          <h3>Housing agencies</h3>
+          <p>Application intake and review. The price is an assumption to test.</p>
+          <p class="calc">500 agencies × $30k</p>
+        </div>
+        <div class="card">
+          <div class="num">SELLERS · FREE</div>
+          <div class="metric" style="color:var(--text-primary);">$0</div>
+          <h3>Owners and lenders</h3>
+          <p>List at no cost. They bring the supply that investors pay for.</p>
+        </div>
+      </div>
+      <div class="maxrow">
+        <div><div class="maxv">$28–173M</div><div class="maxl">Modeled revenue a year. Fee rates, counts and prices are assumptions to validate.</div></div>
+        <div class="maxr">212,511 conversion apartments in the pipeline<br/>1.2M more tax credit homes by 2035</div>
+      </div>
+    </section>
+
+    <!-- COMPETITIVE LANDSCAPE -->
+    <!-- VERIFY: marks are a read of public product pages (Dec 15 2026) plus the founder's Dec 2 notes, not validated with customers or the vendors. Half-circle = on Teez's roadmap, not yet built -->
+    <section class="slide" data-tag="Competition">
+      <h2 style="font-size:3.4cqi;margin-bottom:0.4cqi;">Competitive Landscape</h2>
+      <table class="cmp">
+        <thead>
+          <tr>
+            <th class="rl"></th>
+            <th class="teez">teez<span class="k">adaptive reuse platform</span></th>
+            <th>Financing workflow<span class="k">Builders Patch</span></th>
+            <th>Distress data<span class="k">Trepp · CRED iQ</span></th>
+            <th>Conversion scoring<span class="k">Yardi index</span></th>
+            <th>Tax credit site scoring<span class="k">MapDash · Parcell</span></th>
+            <th>Permitting<span class="k">PermitFlow</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="rl">Finds distressed buildings before they list</td>
+            <td class="teez"><span class="mkc y">✓</span></td>
+            <td><span class="mkc n">✕</span></td>
+            <td><span class="mkc y">✓</span></td>
+            <td><span class="mkc n">✕</span></td>
+            <td><span class="mkc n">✕</span></td>
+            <td><span class="mkc n">✕</span></td>
+          </tr>
+          <tr>
+            <td class="rl">Screens existing buildings for conversion</td>
+            <td class="teez"><span class="road" title="On the roadmap"></span></td>
+            <td><span class="mkc n">✕</span></td>
+            <td><span class="mkc n">✕</span></td>
+            <td><span class="mkc p">~</span></td>
+            <td><span class="mkc n">✕</span></td>
+            <td><span class="mkc n">✕</span></td>
+          </tr>
+          <tr>
+            <td class="rl">Checks affordable program eligibility</td>
+            <td class="teez"><span class="road" title="On the roadmap"></span></td>
+            <td><span class="mkc p">~</span></td>
+            <td><span class="mkc n">✕</span></td>
+            <td><span class="mkc n">✕</span></td>
+            <td><span class="mkc p">~</span></td>
+            <td><span class="mkc n">✕</span></td>
+          </tr>
+          <tr>
+            <td class="rl">Builds the capital stack in your own Excel</td>
+            <td class="teez"><span class="road" title="On the roadmap"></span></td>
+            <td><span class="mkc y">✓</span></td>
+            <td><span class="mkc n">✕</span></td>
+            <td><span class="mkc n">✕</span></td>
+            <td><span class="mkc n">✕</span></td>
+            <td><span class="mkc n">✕</span></td>
+          </tr>
+          <tr>
+            <td class="rl">Prepares applications and permits</td>
+            <td class="teez"><span class="road" title="On the roadmap"></span></td>
+            <td><span class="mkc p">~</span></td>
+            <td><span class="mkc n">✕</span></td>
+            <td><span class="mkc n">✕</span></td>
+            <td><span class="mkc n">✕</span></td>
+            <td><span class="mkc y">✓</span></td>
+          </tr>
+          <tr>
+            <td class="rl">Connects buyers, sellers and agencies</td>
+            <td class="teez"><span class="road" title="On the roadmap"></span></td>
+            <td><span class="mkc p">~</span></td>
+            <td><span class="mkc n">✕</span></td>
+            <td><span class="mkc n">✕</span></td>
+            <td><span class="mkc n">✕</span></td>
+            <td><span class="mkc n">✕</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="src-line">✓ yes · ~ partly · ✕ no · <span class="road sm"></span> on the Teez roadmap, not yet built</p>
+    </section>
+
+    <!-- GO-TO-MARKET (DRAFT: hypothetical sequence for how to expand across asset classes, not a committed plan) -->
+    <section class="slide" data-tag="GTM">
+      <h2>Go-to-Market</h2>
+      <p class="lead">Multifamily, hotel and office conversion are different buyers with different underwriting logic. A hypothesis for sequencing them, not a committed plan.</p>
+      <div class="grid-3">
+        <div class="card">
+          <div class="num numrow"><span>Multifamily</span><span class="status built">Now</span></div>
+          <h3>Fastest path to a first deal</h3>
+          <p>Already know how to source these buildings and buyers.</p>
+        </div>
+        <div class="card">
+          <div class="num numrow"><span>Hotel</span><span class="status">Next</span></div>
+          <h3>Best economics, least known</h3>
+          <p>Strongest unit economics, but the least understood buyer and distress pattern.</p>
+        </div>
+        <div class="card">
+          <div class="num numrow"><span>Office</span><span class="status">Later</span></div>
+          <h3>Smallest real opportunity</h3>
+          <p>Only near-vacant buildings pencil once lease buyouts are priced in.</p>
+        </div>
+      </div>
+      <div class="band">
+        <span class="band-k">GRADUATION CRITERION</span>
+        <p>Expand to hotel only after one multifamily deal closes end to end. Hypothesis, not committed.</p>
+      </div>
+    </section>
+
+
+    <!-- NAV -->
+    <div class="nav">
+      <button class="arrow-btn" id="prevBtn" aria-label="previous">←</button>
+      <div class="dots" id="dots"></div>
+      <button class="arrow-btn" id="nextBtn" aria-label="next">→</button>
+    </div>
+    <button class="menu-btn" id="menuBtn">Menu ▦</button>
+
+    <!-- MENU OVERLAY -->
+    <div class="menu-overlay" id="menuOverlay">
+      <button class="menu-close" id="menuClose">✕</button>
+      <h4>Jump to</h4>
+      <div class="menu-list" id="menuList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="hint">← → or scroll to navigate · M menu · F fullscreen</div>
+
+<script>window.__DEMO__="<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\" />\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n<title>Teez — workflow demo</title>\n<style>\n  :root{--g:#12a150;--g-dark:#0e7a3f;--g-soft:rgba(18,161,80,.10);--ink:#1f2329;--ink2:#3c434b;--mut:#6a7178;--mut2:#9aa0a6;--line:#e6e8eb;--bar:#f6f7f8;\n    --sans:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif;--mono:\"SF Mono\",\"JetBrains Mono\",ui-monospace,Menlo,monospace;}\n  *{box-sizing:border-box;margin:0;padding:0}\n  html,body{height:100%;overflow:hidden;background:#0e1512;font-family:var(--sans);color:var(--ink)}\n  #stage{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(120% 120% at 50% 0%,#243b31 0%,#0e1512 60%)}\n  .desk-menubar{position:absolute;top:0;left:0;right:0;height:26px;background:rgba(255,255,255,.06);backdrop-filter:blur(8px);display:flex;align-items:center;gap:16px;padding:0 14px;font-size:12px;color:rgba(255,255,255,.72);z-index:2;font-weight:500}\n  .desk-menubar .right{margin-left:auto;display:flex;gap:14px;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.6)}\n  .surface{position:absolute;inset:34px 3.2% 3.2%;border-radius:12px;overflow:hidden;opacity:0;transform:scale(.955) translateY(10px);pointer-events:none;box-shadow:0 50px 110px -30px rgba(0,0,0,.6);transition:opacity .6s cubic-bezier(.4,0,.2,1),transform .6s cubic-bezier(.4,0,.2,1);background:#fff}\n  .surface.active{opacity:1;transform:none}\n  .win{position:absolute;inset:0;background:#fff;display:flex;flex-direction:column}\n  .wbar{height:40px;flex:none;display:flex;align-items:center;gap:9px;padding:0 14px;background:var(--bar);border-bottom:1px solid var(--line);color:var(--mut);font-size:12.5px}\n  .lights{display:flex;gap:7px}.lights i{width:11px;height:11px;border-radius:50%;display:block}\n  .l1{background:#ff5f57}.l2{background:#febc2e}.l3{background:#28c840}\n  .wtitle{margin-left:8px;font-weight:600;color:var(--ink2)}\n  .wbody{flex:1;position:relative;overflow:hidden}\n  .env{position:absolute;top:41px;left:50%;transform:translateX(-50%);z-index:36;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;font-weight:800;padding:5px 12px;border-radius:20px;color:#fff;display:flex;gap:7px;align-items:center;transition:background .3s}\n  .env i{width:7px;height:7px;border-radius:50%;background:#fff;display:block}\n  .env.e-mail{background:#4a5a6a}.env.e-xl{background:#107c41}.env.e-web{background:#1f2329}\n  .simtag{position:absolute;top:8px;right:12px;z-index:5;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:#b7791f;background:#fff5e6;border:1px solid #f0dcb0;border-radius:5px;padding:3px 7px;font-weight:700}\n  .k{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--g);font-weight:700}\n  .g{color:var(--g-dark)}.r{color:#c0392b}\n  .surface.active .a{opacity:0;animation:fadeUp .5s ease forwards;animation-delay:var(--d,0s)}\n  .surface.active .o{animation:fadeOut .3s ease forwards;animation-delay:var(--d,0s)}\n  @keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}\n  @keyframes fadeOut{to{opacity:0}}\n  @keyframes blink{50%{opacity:.3}}\n  .attach{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-family:var(--mono);color:var(--ink2);background:#f1f3f5;border:1px solid var(--line);border-radius:6px;padding:3px 8px}\n  .btn{display:inline-flex;align-items:center;font-size:12px;font-weight:700;padding:7px 13px;border-radius:7px;border:1px solid var(--line);background:#fff;color:var(--ink2)}\n  .btn.pri{background:var(--g);color:#fff;border-color:var(--g)}\n  .btns{display:flex;gap:7px;margin-top:10px}\n  .saved{margin-top:10px;font-weight:800;font-size:12px;color:var(--g-dark);background:var(--g-soft);border:1px solid rgba(18,161,80,.35);border-radius:7px;padding:7px 11px;display:inline-block}\n  .sw{position:relative;display:inline-block;min-width:60px;text-align:right}.sw .nw{position:absolute;right:0;top:0;color:var(--g-dark);font-weight:800;white-space:nowrap}\n\n  /* MAIL */\n  .mail{display:grid;grid-template-columns:150px 1fr;height:100%}\n  .mside{background:#f6f7f8;border-right:1px solid var(--line);padding:14px 12px;font-size:12.5px;color:var(--ink2)}\n  .mside div{padding:6px 8px;border-radius:6px;margin-bottom:2px}.mside .on{background:#e4e8ec;font-weight:700}\n  .mmain{padding:16px 22px;overflow:hidden}\n  .field{display:flex;gap:12px;align-items:center;font-size:13px;border-bottom:1px solid #f0f1f3;padding:7px 0;color:var(--ink2)}\n  .field .k{width:62px;color:var(--mut)}\n  .msg{font-size:15px;line-height:1.45;color:var(--ink);font-weight:550;margin:12px 0;border-left:3px solid var(--g);padding:8px 0 8px 12px;background:linear-gradient(90deg,var(--g-soft),transparent)}\n  .row2{display:flex;align-items:center;justify-content:space-between}\n  .sendbtn{background:var(--g);color:#fff;font-weight:750;font-size:13px;padding:9px 18px;border-radius:8px}\n  .chip{display:inline-flex;font-size:11px;font-weight:700;font-family:var(--mono);padding:4px 10px;border-radius:20px;background:var(--g-soft);color:var(--g-dark);border:1px solid rgba(18,161,80,.3)}\n  .mrow{display:flex;gap:12px;padding:12px 4px;border-bottom:1px solid #f0f1f3;align-items:flex-start;opacity:.6}\n  .mrow.new{opacity:1;background:linear-gradient(90deg,var(--g-soft),transparent);border-left:3px solid var(--g);padding-left:10px}\n  .av{width:32px;height:32px;border-radius:50%;background:var(--g-soft);color:var(--g-dark);display:grid;place-items:center;font-weight:700;font-size:11px;flex:none}\n  .mrow .from{font-weight:700;font-size:13px}.mrow .subj{font-size:12.5px;color:var(--ink2);margin-top:1px}.mrow .snip{font-size:12px;color:var(--mut);margin-top:2px}\n  .read{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:13px;line-height:1.5;color:var(--ink2)}\n  .read b{color:var(--ink)}\n\n  /* EXCEL */\n  .ribbon{height:24px;display:flex;gap:15px;align-items:center;padding:0 14px;background:#f3f3f3;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--ink2);flex:none}\n  .ribbon .tz{color:var(--g-dark);font-weight:800;background:var(--g-soft);padding:3px 9px;border-radius:5px}\n  .fbar{height:24px;display:flex;align-items:center;gap:8px;padding:0 10px;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--ink2);flex:none;background:#fff}\n  .fbar .nb{border:1px solid var(--line);padding:1px 8px;border-radius:3px;font-family:var(--mono);font-size:10.5px}.fbar i{font-style:italic;color:var(--mut)}\n  .xlmain{flex:1;display:grid;grid-template-columns:1fr 340px;min-height:0}\n  .xlgrid{display:flex;flex-direction:column;min-width:0}\n  .gtable{flex:1;padding:0;overflow:hidden}\n  .gh,.gr{display:grid;grid-template-columns:26px 1.6fr 1fr 1fr;font-size:11.5px;border-bottom:1px solid #eceef0}\n  .gh{background:#f3f3f3;color:var(--mut);font-size:10.5px}\n  .gh>span,.gr>span{padding:5px 8px;border-right:1px solid #eceef0}\n  .gr>span:first-child,.gh>span:first-child{background:#f3f3f3;color:var(--mut);font-size:10px;padding:5px 4px;text-align:center}\n  .gr>span:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}\n  .gr.hl>span:not(:first-child){background:var(--g-soft);font-weight:700}\n  \n  .gr.tot>span:not(:first-child){font-weight:800}\n  .sheetbar{height:26px;display:flex;align-items:flex-end;gap:3px;padding:0 10px;background:#f3f3f3;border-top:1px solid var(--line);flex:none}\n  .sheetbar span{font-size:11px;padding:4px 12px;border:1px solid var(--line);border-bottom:none;border-radius:5px 5px 0 0;background:#e8eaed;color:var(--mut)}\n  .sheetbar span.on{background:#fff;color:var(--ink);font-weight:700;border-bottom:2px solid var(--g)}\n  .tpane{border-left:1px solid var(--line);background:#fafbfc;display:flex;flex-direction:column;min-width:0;position:relative}\n  .tph{display:flex;align-items:center;gap:7px;padding:8px 12px 0;font-weight:800;font-size:13px}.tph .d{color:var(--g)}\n  .ptabs{display:flex;gap:0;padding:6px 8px 0;border-bottom:1px solid var(--line)}\n  .ptabs span{font-size:9.5px;padding:5px 6px;color:var(--mut);border-bottom:2px solid transparent;font-weight:600}\n  .ptabs span.on{color:var(--g-dark);border-bottom-color:var(--g);font-weight:800}\n  .pbody{padding:11px 12px;flex:1;overflow:hidden;font-size:11.5px;color:var(--ink2)}\n  .kp{display:flex;gap:8px;margin-bottom:9px}.kp div{background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 10px;flex:1}\n  .kp b{display:block;font-size:16px;font-variant-numeric:tabular-nums}.kp small{font-size:9.5px;color:var(--mut)}\n  .sec{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:8px 0 3px;font-weight:700}\n  .li{font-size:11.5px;padding:4px 0;border-top:1px solid #f0f1f3}\n  .bub{font-size:11.5px;line-height:1.4;border-radius:9px;padding:7px 10px;margin-bottom:7px}\n  .bub.me{background:#e9f7ef;color:var(--ink)}.bub.ai{background:#fff;border:1px solid var(--line)}\n  .mini{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px dashed #eceef0}\n  .lim{font-size:10.5px;color:var(--mut);margin-top:4px;font-style:italic}\n  .cmpt{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:6px}\n  .cmpt div{display:grid;grid-template-columns:1.3fr 1fr 1fr;padding:6px 9px;border-top:1px solid #f0f1f3;font-size:11px;font-variant-numeric:tabular-nums}\n  .cmpt div.h{background:#f3f5f7;font-weight:700;font-size:9.5px;color:var(--mut);text-transform:uppercase;border-top:none}\n  .card2{background:#fff;border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin-bottom:8px}\n  .src{font-family:var(--mono);font-size:9.5px;color:var(--mut);margin-bottom:4px}\n  .fx{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.fx small{display:block;font-size:9.5px;color:var(--mut)}.fx b{font-size:12px}\n  .alertb{background:#fff;border:1px solid var(--line);border-left:3px solid var(--g);border-radius:7px;padding:8px 10px;margin-bottom:8px}\n  .alertb.warn{border-left-color:#d69e2e;background:#fffaf0}\n  .alertb .at{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;color:var(--g-dark);margin-bottom:3px}.alertb.warn .at{color:#b7791f}\n  .ver{display:flex;gap:9px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin-bottom:7px}\n  .vn{font-family:var(--mono);font-weight:800;font-size:11px;color:var(--g-dark);background:var(--g-soft);border-radius:5px;padding:3px 7px}\n  .vt{font-weight:700;font-size:11.5px}.vs{font-size:10.5px;color:var(--mut)}\n\n  /* WEB */\n  .url{flex:0 0 36%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0 12px;background:#fff;border:1px solid var(--line);border-radius:7px;padding:4px 12px;font-size:12px;color:var(--ink2);font-family:var(--mono)}\n  .web{padding:16px 24px;background:linear-gradient(180deg,#fbfcfd,#f4f6f8);height:100%}\n  .wtabs{display:flex;gap:6px;margin-bottom:12px}.wtabs span{font-size:12px;font-weight:700;padding:6px 12px;border-radius:7px;color:var(--mut)}.wtabs span.on{background:#fff;border:1px solid var(--line);color:var(--ink)}\n  .wk{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px}\n  .wk div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px}.wk b{display:block;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}.wk small{font-size:10.5px;color:var(--mut)}\n  .wrow{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}\n  .wbox{background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 14px;font-size:12px}\n  .wbox .li{font-size:12px}\n\n  #cursor{position:absolute;left:50%;top:60%;z-index:40;pointer-events:none;transition:left .7s cubic-bezier(.5,0,.2,1),top .7s cubic-bezier(.5,0,.2,1);filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}\n  #cursor .ring{position:absolute;left:-3px;top:-3px;width:30px;height:30px;border-radius:50%;border:2px solid var(--g);opacity:0;transform:scale(.4)}\n  #cursor.click .ring{animation:clickRing .5s ease}\n  @keyframes clickRing{0%{opacity:.9;transform:scale(.3)}100%{opacity:0;transform:scale(1.5)}}\n  .caption{position:absolute;left:50%;bottom:22px;transform:translateX(-50%) translateY(8px);z-index:35;background:rgba(15,20,18,.88);backdrop-filter:blur(10px);color:#fff;font-size:14px;font-weight:600;padding:10px 18px;border-radius:24px;border:1px solid rgba(255,255,255,.1);opacity:0;transition:opacity .4s ease,transform .4s ease;max-width:86%;text-align:center}\n  .caption.show{opacity:1;transform:translateX(-50%)}\n  .caption .n{color:#5fe39a;font-family:var(--mono);margin-right:8px;font-weight:800}\n  .rec{position:absolute;top:34px;right:calc(3.2% + 12px);z-index:36;display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11.5px;color:#fff;background:rgba(15,20,18,.7);padding:5px 11px;border-radius:20px;border:1px solid rgba(255,255,255,.12)}\n  .rec .dot{width:8px;height:8px;border-radius:50%;background:#ff4d4d;animation:blink 1.2s infinite}\n  .progress{position:absolute;left:0;bottom:0;height:3px;background:var(--g);width:0;z-index:37;transition:width .2s linear;box-shadow:0 0 12px var(--g)}\n  .hint{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);z-index:35;font-family:var(--mono);font-size:10px;color:rgba(255,255,255,.4);letter-spacing:.06em;white-space:nowrap}\n  body.still .surface.active .a{opacity:1 !important;animation:none !important;transform:none !important}\n  body.still .surface.active .o{visibility:hidden !important}\n  body.still .surface{transition:none !important}\n</style>\n</head>\n<body>\n<div id=\"stage\">\n  <div class=\"desk-menubar\"><span style=\"font-weight:700\"></span><span style=\"font-weight:700\" id=\"appname\">Mail</span><span>File</span><span>Edit</span><span>View</span><span class=\"right\"><span>100%</span><span id=\"clock\">9:41 AM</span></span></div>\n<div class=\"surface\" id=\"s1\"><div class=\"win\"><div class=\"wbar\"><span class=\"lights\"><i class=\"l1\"></i><i class=\"l2\"></i><i class=\"l3\"></i></span><span class=\"wtitle\">Mail — Forward</span></div><div class=\"wbody\"><div class=\"mail\"><div class=\"mside\"><div class=\"\">Inbox</div><div class=\"on\">Deals</div><div class=\"\">Sent</div><div class=\"\">Drafts</div></div><div class=\"mmain\">\n <div class=\"field a\" style=\"--d:.2s\"><span class=\"k\">To</span><span>Teez</span></div>\n <div class=\"field a\" style=\"--d:.4s\"><span class=\"k\">Subject</span><span><b>Fwd:</b> Summerlin at Concord — offering package</span></div>\n <div class=\"field a\" style=\"--d:.6s\"><span class=\"k\">Attached</span><span><span class=\"attach\">📎 OM.pdf</span> <span class=\"attach\">📎 T-12.xlsx</span> <span class=\"attach\">📎 Rent Roll.xlsx</span></span></div>\n <div class=\"msg a\" style=\"--d:1.1s\">Underwrite this deal and solve for the maximum purchase price that achieves a 15% levered IRR.</div>\n <div class=\"row2\"><span class=\"chip a\" style=\"--d:2.6s\">✓ Template connected · financing, hold and exit preset</span><span class=\"sendbtn a\" style=\"--d:1.9s\">Send →</span></div></div></div></div></div></div>\n<div class=\"surface\" id=\"s2\"><div class=\"win\"><div class=\"wbar\"><span class=\"lights\"><i class=\"l1\"></i><i class=\"l2\"></i><i class=\"l3\"></i></span><span class=\"wtitle\">Mail — Inbox</span></div><div class=\"wbody\"><div class=\"mail\"><div class=\"mside\"><div class=\"on\">Inbox</div><div class=\"\">Deals</div><div class=\"\">Sent</div><div class=\"\">Drafts</div></div><div class=\"mmain\">\n <div class=\"mrow new a\" style=\"--d:.2s\"><div class=\"av\">T</div><div><div class=\"from\">Teez</div><div class=\"subj\">Summerlin at Concord — first case ready</div><div class=\"snip\">Max offer $18.4M at a 15.0% levered IRR…</div></div></div>\n <div class=\"mrow\"><div class=\"av\" style=\"background:#eef0f2;color:var(--mut)\">LP</div><div><div class=\"from\">LP Update</div><div class=\"subj\">Q3 distribution notice</div></div></div>\n <div class=\"read a\" style=\"--d:1.2s\"><b>Max offer: $18.4M</b> at a 15.0% levered IRR.<br>2 items are missing, 3 assumptions need your confirmation, and 2 broker follow-ups are drafted.<br><br><span class=\"btn pri\">Open in Excel</span></div></div></div></div></div></div>\n<div class=\"surface\" id=\"s3\"><div class=\"win\"><div class=\"wbar\"><span class=\"lights\"><i class=\"l1\"></i><i class=\"l2\"></i><i class=\"l3\"></i></span><span class=\"wtitle\">Summerlin at Concord.xlsx — Excel</span></div><div class=\"ribbon\"><span>Home</span><span>Insert</span><span>Formulas</span><span>Data</span><span>Review</span><span>View</span><span class=\"tz\">Teez</span></div><div class=\"fbar\"><span class=\"nb\">A1</span><i>fx</i><span>Insurance</span></div><div class=\"xlmain\"><div class=\"xlgrid\"><div class=\"gtable\"><div class=\"gh\"><span></span><span>A</span><span>B</span><span>C</span></div><div class=\"gr\"><span>1</span><span>Effective gross income</span><span>3,240,000</span><span></span></div><div class=\"gr\"><span>2</span><span>Payroll & other opex</span><span>429,000</span><span></span></div><div class=\"gr\"><span>3</span><span>Real estate taxes</span><span>412,000</span><span></span></div><div class=\"gr hl\"><span>4</span><span>Insurance</span><span>112,000</span><span></span></div><div class=\"gr\"><span>5</span><span>Repairs & maintenance</span><span>286,000</span><span></span></div><div class=\"gr\"><span>6</span><span>Management fee (3.0%)</span><span>97,000</span><span></span></div><div class=\"gr tot\"><span>7</span><span>Net operating income</span><span>1,904,000</span><span></span></div></div><div class=\"sheetbar\"><span class=\"on\">Inputs</span><span class=\"\">Returns</span><span class=\"\">Rent roll</span></div></div><div class=\"tpane\"><div class=\"tph\"><span>teez</span><span class=\"d\">.</span></div><div class=\"ptabs\"><span class=\"on\">Summary</span><span class=\"\">Chat</span><span class=\"\">Scenarios</span><span class=\"\">Updates</span><span class=\"\">Review</span><span class=\"\">History</span></div><div class=\"pbody\">\n <div class=\"kp a\" style=\"--d:.3s\"><div><b class=\"g\">$18.4M</b><small>Max offer</small></div><div><b>15.0%</b><small>Levered IRR target</small></div></div>\n <div class=\"sec a\" style=\"--d:.9s\">Missing information</div><div class=\"li a\" style=\"--d:.9s\">Insurance quote</div><div class=\"li a\" style=\"--d:1s\">Latest tax bill</div>\n <div class=\"sec a\" style=\"--d:1.6s\">Assumptions to confirm</div><div class=\"li a\" style=\"--d:1.6s\">Insurance</div><div class=\"li a\" style=\"--d:1.7s\">Management fee</div><div class=\"li a\" style=\"--d:1.8s\">Exit cap rate</div>\n <div class=\"sec a\" style=\"--d:2.4s\">Broker follow-ups · drafted</div><div class=\"li a\" style=\"--d:2.4s\">Request CapEx history</div><div class=\"li a\" style=\"--d:2.5s\">Request loan assumption docs</div></div></div></div></div></div>\n<div class=\"surface\" id=\"s4\"><div class=\"win\"><div class=\"wbar\"><span class=\"lights\"><i class=\"l1\"></i><i class=\"l2\"></i><i class=\"l3\"></i></span><span class=\"wtitle\">Summerlin at Concord.xlsx — Excel</span></div><div class=\"ribbon\"><span>Home</span><span>Insert</span><span>Formulas</span><span>Data</span><span>Review</span><span>View</span><span class=\"tz\">Teez</span></div><div class=\"fbar\"><span class=\"nb\">B4</span><i>fx</i><span>Insurance</span></div><div class=\"xlmain\"><div class=\"xlgrid\"><div class=\"gtable\"><div class=\"gh\"><span></span><span>A</span><span>B</span><span>C</span></div><div class=\"gr\"><span>1</span><span>Effective gross income</span><span>3,240,000</span><span></span></div><div class=\"gr\"><span>2</span><span>Payroll & other opex</span><span>429,000</span><span></span></div><div class=\"gr\"><span>3</span><span>Real estate taxes</span><span>412,000</span><span></span></div><div class=\"gr hl\"><span>4</span><span>Insurance</span><span><span class=\"sw\"><span class=\"o\" style=\"--d:4.6s\">112,000</span><span class=\"a nw\" style=\"--d:4.8s\">127,000</span></span></span><span></span></div><div class=\"gr\"><span>5</span><span>Repairs & maintenance</span><span>286,000</span><span></span></div><div class=\"gr\"><span>6</span><span>Management fee (3.0%)</span><span>97,000</span><span></span></div><div class=\"gr tot\"><span>7</span><span>Net operating income</span><span><span class=\"sw\"><span class=\"o\" style=\"--d:4.6s\">1,904,000</span><span class=\"a nw\" style=\"--d:4.8s\">1,889,000</span></span></span><span></span></div></div><div class=\"sheetbar\"><span class=\"on\">Inputs</span><span class=\"\">Returns</span><span class=\"\">Rent roll</span></div></div><div class=\"tpane\"><span class=\"simtag\">SIMULATED</span><div class=\"tph\"><span>teez</span><span class=\"d\">.</span></div><div class=\"ptabs\"><span class=\"\">Summary</span><span class=\"on\">Chat</span><span class=\"\">Scenarios</span><span class=\"\">Updates</span><span class=\"\">Review</span><span class=\"\">History</span></div><div class=\"pbody\">\n <div class=\"bub me a\" style=\"--d:.3s\">Compare our insurance assumption with actual expenses at comparable properties we own.</div>\n <div class=\"bub ai a\" style=\"--d:1.3s\"><div class=\"mini\"><span>Own property A</span><b>$540/unit</b></div><div class=\"mini\"><span>Own property B</span><b>$585/unit</b></div><div class=\"mini\"><span>Own property C</span><b>$610/unit</b></div><div class=\"mini\"><span>Our assumption</span><b class=\"r\">$520/unit</b></div><div class=\"lim\">Limits: 3 properties, two are older vintage.</div></div>\n <div class=\"btns a\" style=\"--d:3s\"><span class=\"btn pri\">Approve $590/unit</span></div>\n <div class=\"saved a\" style=\"--d:4.8s\">✓ Saved as v2 · evidence attached</div></div></div></div></div></div>\n<div class=\"surface\" id=\"s5\"><div class=\"win\"><div class=\"wbar\"><span class=\"lights\"><i class=\"l1\"></i><i class=\"l2\"></i><i class=\"l3\"></i></span><span class=\"wtitle\">Summerlin at Concord.xlsx — Excel</span></div><div class=\"ribbon\"><span>Home</span><span>Insert</span><span>Formulas</span><span>Data</span><span>Review</span><span>View</span><span class=\"tz\">Teez</span></div><div class=\"fbar\"><span class=\"nb\">B4</span><i>fx</i><span>Insurance</span></div><div class=\"xlmain\"><div class=\"xlgrid\"><div class=\"gtable\"><div class=\"gh\"><span></span><span>A</span><span>B</span><span>C</span></div><div class=\"gr\"><span>1</span><span>Effective gross income</span><span>3,240,000</span><span></span></div><div class=\"gr\"><span>2</span><span>Payroll & other opex</span><span>429,000</span><span></span></div><div class=\"gr\"><span>3</span><span>Real estate taxes</span><span>412,000</span><span></span></div><div class=\"gr hl\"><span>4</span><span>Insurance</span><span>127,000</span><span></span></div><div class=\"gr\"><span>5</span><span>Repairs & maintenance</span><span>286,000</span><span></span></div><div class=\"gr\"><span>6</span><span>Management fee (3.0%)</span><span>97,000</span><span></span></div><div class=\"gr tot\"><span>7</span><span>Net operating income</span><span>1,889,000</span><span></span></div></div><div class=\"sheetbar\"><span class=\"on\">Inputs</span><span class=\"\">Returns</span><span class=\"\">Rent roll</span></div></div><div class=\"tpane\"><span class=\"simtag\">SIMULATED</span><div class=\"tph\"><span>teez</span><span class=\"d\">.</span></div><div class=\"ptabs\"><span class=\"\">Summary</span><span class=\"\">Chat</span><span class=\"on\">Scenarios</span><span class=\"\">Updates</span><span class=\"\">Review</span><span class=\"\">History</span></div><div class=\"pbody\">\n <div class=\"btns a\" style=\"--d:.2s;margin-top:0\"><span class=\"btn\" style=\"background:#fff;border-bottom:2px solid var(--g)\">Base · v2</span><span class=\"btn a g\" style=\"--d:1s;background:var(--g-soft)\">Value-add · new</span></div>\n <div class=\"cmpt a\" style=\"--d:1.6s\"><div class=\"h\"><span></span><span>Base</span><span>Value-add</span></div>\n  <div class=\"a\" style=\"--d:2s\"><span>Max offer</span><span>$18.2M</span><span class=\"g\"><b>$19.3M</b></span></div>\n  <div class=\"a\" style=\"--d:2.5s\"><span>IRR at base price</span><span>15.0%</span><span class=\"g\"><b>17.4%</b></span></div>\n  <div class=\"a\" style=\"--d:3s\"><span>History</span><span>v1 · v2</span><span>v1</span></div></div>\n <div class=\"lim a\" style=\"--d:3.6s\">A named scenario inside the same deal, with its own version history.</div></div></div></div></div></div>\n<div class=\"surface\" id=\"s6\"><div class=\"win\"><div class=\"wbar\"><span class=\"lights\"><i class=\"l1\"></i><i class=\"l2\"></i><i class=\"l3\"></i></span><span class=\"wtitle\">Summerlin at Concord.xlsx — Excel</span></div><div class=\"ribbon\"><span>Home</span><span>Insert</span><span>Formulas</span><span>Data</span><span>Review</span><span>View</span><span class=\"tz\">Teez</span></div><div class=\"fbar\"><span class=\"nb\">B4</span><i>fx</i><span>Insurance</span></div><div class=\"xlmain\"><div class=\"xlgrid\"><div class=\"gtable\"><div class=\"gh\"><span></span><span>A</span><span>B</span><span>C</span></div><div class=\"gr\"><span>1</span><span>Effective gross income</span><span>3,240,000</span><span></span></div><div class=\"gr\"><span>2</span><span>Payroll & other opex</span><span>429,000</span><span></span></div><div class=\"gr\"><span>3</span><span>Real estate taxes</span><span>412,000</span><span></span></div><div class=\"gr hl\"><span>4</span><span>Insurance</span><span><span class=\"sw\"><span class=\"o\" style=\"--d:3.9s\">127,000</span><span class=\"a nw\" style=\"--d:4.1s\">141,000</span></span></span><span></span></div><div class=\"gr\"><span>5</span><span>Repairs & maintenance</span><span>286,000</span><span></span></div><div class=\"gr\"><span>6</span><span>Management fee (3.0%)</span><span>97,000</span><span></span></div><div class=\"gr tot\"><span>7</span><span>Net operating income</span><span><span class=\"sw\"><span class=\"o\" style=\"--d:3.9s\">1,889,000</span><span class=\"a nw\" style=\"--d:4.1s\">1,875,000</span></span></span><span></span></div></div><div class=\"sheetbar\"><span class=\"on\">Inputs</span><span class=\"\">Returns</span><span class=\"\">Rent roll</span></div></div><div class=\"tpane\"><span class=\"simtag\">SIMULATED</span><div class=\"tph\"><span>teez</span><span class=\"d\">.</span></div><div class=\"ptabs\"><span class=\"\">Summary</span><span class=\"\">Chat</span><span class=\"\">Scenarios</span><span class=\"on\">Updates</span><span class=\"\">Review</span><span class=\"\">History</span></div><div class=\"pbody\">\n <div class=\"card2 a\" style=\"--d:.2s\"><div class=\"src\">FROM EMAIL · Insurance broker · Quote.pdf</div><b>Updated quote — Summerlin at Concord</b></div>\n <div class=\"card2 a\" style=\"--d:1.1s\"><div class=\"k\">Proposed change</div><div style=\"margin:5px 0;font-size:12.5px\"><b>Insurance</b> <s style=\"color:var(--mut)\">$127,000</s> → <b>$141,000</b></div>\n  <div class=\"fx\"><div><small>NOI</small><b class=\"r\">−$14k</b></div><div><small>IRR at price</small><b class=\"r\">15.0→14.8%</b></div><div><small>Max offer</small><b class=\"r\">$18.2→17.9M</b></div></div>\n  <div class=\"btns a\" style=\"--d:2.2s\"><span class=\"btn pri\">Approve</span><span class=\"btn\">Reject</span></div></div>\n <div class=\"saved a\" style=\"--d:4s\">✓ v3 saved · evidence: Quote.pdf</div></div></div></div></div></div>\n<div class=\"surface\" id=\"s7\"><div class=\"win\"><div class=\"wbar\"><span class=\"lights\"><i class=\"l1\"></i><i class=\"l2\"></i><i class=\"l3\"></i></span><span class=\"wtitle\">Summerlin at Concord.xlsx — Excel</span></div><div class=\"ribbon\"><span>Home</span><span>Insert</span><span>Formulas</span><span>Data</span><span>Review</span><span>View</span><span class=\"tz\">Teez</span></div><div class=\"fbar\"><span class=\"nb\">B4</span><i>fx</i><span>Insurance</span></div><div class=\"xlmain\"><div class=\"xlgrid\"><div class=\"gtable\"><div class=\"gh\"><span></span><span>A</span><span>B</span><span>C</span></div><div class=\"gr\"><span>1</span><span>Effective gross income</span><span>3,240,000</span><span></span></div><div class=\"gr\"><span>2</span><span>Payroll & other opex</span><span>429,000</span><span></span></div><div class=\"gr\"><span>3</span><span>Real estate taxes</span><span>412,000</span><span></span></div><div class=\"gr\"><span>4</span><span>Insurance</span><span>141,000</span><span></span></div><div class=\"gr\"><span>5</span><span>Repairs & maintenance</span><span>286,000</span><span></span></div><div class=\"gr\"><span>6</span><span>Management fee (3.0%)</span><span>97,000</span><span></span></div><div class=\"gr tot\"><span>7</span><span>Net operating income</span><span>1,875,000</span><span></span></div></div><div class=\"sheetbar\"><span class=\"o\" style=\"--d:.8s;background:#fff;color:var(--ink);font-weight:700;border-bottom:2px solid var(--g)\">Assumptions</span><span class=\"a\" style=\"--d:1s;background:var(--g-soft);color:var(--g-dark);font-weight:800;margin-left:-84px;border-bottom:2px solid var(--g)\">Inputs</span><span>Returns</span><span>Rent roll</span></div></div><div class=\"tpane\"><span class=\"simtag\">SIMULATED</span><div class=\"tph\"><span>teez</span><span class=\"d\">.</span></div><div class=\"ptabs\"><span class=\"\">Summary</span><span class=\"\">Chat</span><span class=\"\">Scenarios</span><span class=\"\">Updates</span><span class=\"on\">Review</span><span class=\"\">History</span></div><div class=\"pbody\">\n <div class=\"alertb a\" style=\"--d:.8s\"><div class=\"at\">Structure changed</div><div class=\"li\">Sheet \"Assumptions\" renamed \"Inputs\"</div><div class=\"li\">3 rows moved: Insurance, Taxes, Management fee</div><div class=\"li g\"><b>Mapping updated · no economic change</b></div></div>\n <div class=\"alertb warn a\" style=\"--d:2.6s\"><div class=\"at\">Formula flagged</div><div class=\"li\">Returns!F14 is broken. Last accepted version (v3) stays available.</div></div></div></div></div></div></div>\n<div class=\"surface\" id=\"s8\"><div class=\"win\"><div class=\"wbar\"><span class=\"lights\"><i class=\"l1\"></i><i class=\"l2\"></i><i class=\"l3\"></i></span><span class=\"wtitle\">Summerlin at Concord.xlsx — Excel</span></div><div class=\"ribbon\"><span>Home</span><span>Insert</span><span>Formulas</span><span>Data</span><span>Review</span><span>View</span><span class=\"tz\">Teez</span></div><div class=\"fbar\"><span class=\"nb\">B4</span><i>fx</i><span>Insurance</span></div><div class=\"xlmain\"><div class=\"xlgrid\"><div class=\"gtable\"><div class=\"gh\"><span></span><span>A</span><span>B</span><span>C</span></div><div class=\"gr\"><span>1</span><span>Effective gross income</span><span>3,240,000</span><span></span></div><div class=\"gr\"><span>2</span><span>Payroll & other opex</span><span>429,000</span><span></span></div><div class=\"gr\"><span>3</span><span>Real estate taxes</span><span>412,000</span><span></span></div><div class=\"gr\"><span>4</span><span>Insurance</span><span>141,000</span><span></span></div><div class=\"gr\"><span>5</span><span>Repairs & maintenance</span><span>286,000</span><span></span></div><div class=\"gr\"><span>6</span><span>Management fee (3.0%)</span><span>97,000</span><span></span></div><div class=\"gr tot\"><span>7</span><span>Net operating income</span><span>1,875,000</span><span></span></div></div><div class=\"sheetbar\"><span class=\"on\">Inputs</span><span class=\"\">Returns</span><span class=\"\">Rent roll</span></div></div><div class=\"tpane\"><span class=\"simtag\">SIMULATED REVISIONS</span><div class=\"tph\"><span>teez</span><span class=\"d\">.</span></div><div class=\"ptabs\"><span class=\"\">Summary</span><span class=\"\">Chat</span><span class=\"\">Scenarios</span><span class=\"\">Updates</span><span class=\"\">Review</span><span class=\"on\">History</span></div><div class=\"pbody\">\n <div class=\"ver a\" style=\"--d:.3s\"><span class=\"vn\">v3</span><div><div class=\"vt\">Insurance quote applied</div><div class=\"vs\">Max offer $18.2M → $17.9M · Quote.pdf</div></div></div>\n <div class=\"ver a\" style=\"--d:1s\"><span class=\"vn\">v2</span><div><div class=\"vt\">Checked against owned actuals</div><div class=\"vs\">Max offer $18.4M → $18.2M · actuals extract</div></div></div>\n <div class=\"ver a\" style=\"--d:1.7s\"><span class=\"vn\">v1</span><div><div class=\"vt\">First case from the broker package</div><div class=\"vs\">Max offer $18.4M at 15.0% levered IRR</div></div></div>\n <div class=\"btns a\" style=\"--d:2.6s\"><span class=\"btn pri\">Open dashboard ↗</span></div></div></div></div></div></div>\n<div class=\"surface\" id=\"s9\"><div class=\"win\"><div class=\"wbar\"><span class=\"lights\"><i class=\"l1\"></i><i class=\"l2\"></i><i class=\"l3\"></i></span><span class=\"url\">app.teez.live/dashboard/deals/summerlin-at-concord?tab=history</span></div><div class=\"wbody\"><span class=\"simtag\" style=\"top:50px\">SIMULATED REVISIONS</span><div class=\"web\">\n <div class=\"wtabs a\" style=\"--d:.2s\"><span>Overview</span><span class=\"on\">History</span><span>Documents</span><span>Share</span></div>\n <div class=\"wk a\" style=\"--d:.6s\"><div><small>Version</small><b>v3</b></div><div><small>Max offer at 15% IRR</small><b class=\"g\">$17.9M</b></div><div><small>NOI</small><b>$1,875,000</b></div></div>\n <div class=\"wrow\"><div class=\"wbox a\" style=\"--d:1.2s\"><div class=\"k\">What changed · why · evidence</div><div class=\"li\"><b>v3</b> Insurance $127k → $141k · Quote.pdf</div><div class=\"li\"><b>v2</b> Insurance checked against owned actuals</div><div class=\"li\"><b>v1</b> First case from the broker package</div></div>\n  <div class=\"wbox a\" style=\"--d:2s\"><div class=\"k\">IC summary</div><div style=\"margin:6px 0;color:var(--ink2)\">Tied to v3. 2 review items unresolved.</div><span class=\"btn pri\">Open IC summary · v3 →</span></div></div></div></div></div></div>\n  <div class=\"env e-mail\" id=\"env\"><i></i><span>EMAIL</span></div>\n  <svg id=\"cursor\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M4 2 L4 18 L8.5 13.5 L11.5 20 L14 19 L11 12.5 L17.5 12.5 Z\" fill=\"#fff\" stroke=\"#1f2329\" stroke-width=\"1.2\" stroke-linejoin=\"round\"/></svg>\n  <div class=\"caption\" id=\"caption\"><span class=\"n\"></span><span class=\"txt\"></span></div>\n  <div class=\"rec\"><span class=\"dot\"></span><span>REC</span><span id=\"recTime\">0:00</span></div>\n  <div class=\"progress\" id=\"progress\"></div>\n  <div class=\"hint\">click or → next · space pause · R restart</div>\n</div>\n<script>\nconst beats = [\n  {el:'s1', dur:5200, n:'01', env:['e-mail','EMAIL'],           app:'Mail',  cap:'Email: forward the broker package. Your template is already connected', cur:[72,64]},\n  {el:'s2', dur:4800, n:'02', env:['e-mail','EMAIL'],           app:'Mail',  cap:'Email: the first case comes back with the key numbers', cur:[58,60]},\n  {el:'s3', dur:5600, n:'03', env:['e-xl','EXCEL · TEEZ ADD-IN'], app:'Excel', cap:'Excel: the Teez add-in opens on your workbook, with gaps and follow-ups listed', cur:[80,40]},\n  {el:'s4', dur:7000, n:'04', env:['e-xl','EXCEL · TEEZ ADD-IN'], app:'Excel', cap:'Excel add-in, Chat tab: challenge an assumption against your own actuals', cur:[82,58]},\n  {el:'s5', dur:5600, n:'05', env:['e-xl','EXCEL · TEEZ ADD-IN'], app:'Excel', cap:'Excel add-in, Scenarios tab: a value-add case inside the same deal', cur:[82,44]},\n  {el:'s6', dur:6400, n:'06', env:['e-xl','EXCEL · TEEZ ADD-IN'], app:'Excel', cap:'Excel add-in, Updates tab: the broker\\'s emailed quote becomes a change you approve', cur:[84,64]},\n  {el:'s7', dur:5800, n:'07', env:['e-xl','EXCEL · TEEZ ADD-IN'], app:'Excel', cap:'Excel add-in, Review tab: a renamed sheet is flagged as structure, not economics', cur:[80,48]},\n  {el:'s8', dur:5200, n:'08', env:['e-xl','EXCEL · TEEZ ADD-IN'], app:'Excel', cap:'Excel add-in, History tab: every version, what changed and the evidence', cur:[84,60]},\n  {el:'s9', dur:5600, n:'09', env:['e-web','WEB DASHBOARD'],     app:'Safari', cap:'Web dashboard: the IC summary and deck, tied to the version you pick', cur:[72,62]},\n];\nconst total = beats.reduce((s,b)=>s+b.dur,0);\nconst cursor=document.getElementById('cursor'), envEl=document.getElementById('env'), appEl=document.getElementById('appname');\nconst capEl=document.getElementById('caption'), capN=capEl.querySelector('.n'), capT=capEl.querySelector('.txt');\nconst recEl=document.getElementById('recTime'), progEl=document.getElementById('progress');\nlet idx=0, skip=false, paused=false, rec=0, elapsedBefore=0;\nconst startBeat = Math.max(0, Math.min(beats.length-1, (parseInt((location.hash||'').slice(1),10)||1)-1));\nconst sleep=ms=>new Promise(r=>setTimeout(r,ms));\nfunction fmt(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}\nfunction moveCursor(x,y){cursor.style.left=x+'%';cursor.style.top=y+'%';}\nfunction click(){cursor.classList.remove('click');void cursor.offsetWidth;cursor.classList.add('click');}\nfunction activate(i){\n  beats.forEach((b,j)=>document.getElementById(b.el).classList.toggle('active',j===i));\n  const b=beats[i];\n  envEl.className='env '+b.env[0]; envEl.querySelector('span').textContent=b.env[1]; appEl.textContent=b.app;\n  capEl.classList.remove('show');\n  setTimeout(()=>{capN.textContent=b.n;capT.textContent=b.cap;capEl.classList.add('show');},260);\n}\nasync function wait(ms){\n  const step=50; let el=0;\n  while(el<ms){\n    if(skip){skip=false;return;}\n    if(!paused){el+=step;rec+=step;recEl.textContent=fmt(rec);progEl.style.width=((elapsedBefore+el)/total*100)+'%';}\n    await sleep(step);\n  }\n}\nasync function loop(){\n  let first=true;\n  while(true){\n    for(idx=first?startBeat:0;idx<beats.length;idx++){\n      elapsedBefore=beats.slice(0,idx).reduce((s,b)=>s+b.dur,0);\n      const b=beats[idx];\n      moveCursor(b.cur[0],b.cur[1]); click(); activate(idx);\n      await wait(b.dur);\n    }\n    first=false; rec=0; elapsedBefore=0; progEl.style.width='0%'; await sleep(400);\n  }\n}\nfunction next(){skip=true;}\ndocument.addEventListener('keydown',e=>{\n  if(e.key==='ArrowRight'||e.key===' ')e.preventDefault();\n  if(e.key==='ArrowRight')next();\n  else if(e.key===' ')paused=!paused;\n  else if(e.key.toLowerCase()==='r'){rec=0;elapsedBefore=0;skip=true;}\n});\ndocument.getElementById('stage').addEventListener('click',next);\ntry{const c=document.getElementById('clock');const t=new Date();c.textContent=((t.getHours()%12)||12)+':'+String(t.getMinutes()).padStart(2,'0')+(t.getHours()<12?' AM':' PM');}catch(e){}\nif(/still/.test(location.search))document.body.classList.add('still');\nloop();\n<\/script>\n</body>\n</html>\n";</script>
+<script>
+/* ============================================================
+   NAVIGATION CONTROLLER
+   ============================================================ */
+const slides = Array.from(document.querySelectorAll('.slide'));
+const counter = document.getElementById('counter');
+const sectionTag = document.getElementById('sectionTag');
+const dotsWrap = document.getElementById('dots');
+const menuList = document.getElementById('menuList');
+const progress = document.getElementById('progress');
+let current = 0;
+let deepOpen = false;
+
+// build dots + menu
+slides.forEach((s, i) => {
+  const d = document.createElement('button');
+  d.className = 'dot-nav' + (i === 0 ? ' active' : '');
+  d.addEventListener('click', () => go(i));
+  dotsWrap.appendChild(d);
+
+  const m = document.createElement('button');
+  m.className = 'menu-item';
+  m.innerHTML = `<span class="mi-num">${String(i+1).padStart(2,'0')}</span>${s.dataset.tag}`;
+  m.addEventListener('click', () => { closeMenu(); go(i); });
+  menuList.appendChild(m);
+});
+const dots = Array.from(dotsWrap.children);
+
+function go(i) {
+  if (i < 0 || i >= slides.length) return;
+  slides[current].classList.remove('active');
+  dots[current].classList.remove('active');
+  current = i;
+  slides[current].classList.add('active');
+  dots[current].classList.add('active');
+  const _df = slides[current].querySelector('#demoFrame');
+  if (_df && _df.dataset.src) _df.srcdoc = window.__DEMO__ || '';  // (re)start embedded demo on entry
+  counter.textContent = `${String(i+1).padStart(2,'0')} / ${String(slides.length).padStart(2,'0')}`;
+  sectionTag.textContent = slides[current].dataset.tag;
+  progress.style.width = ((i) / (slides.length - 1) * 100) + '%';
+}
+function next() { if (!deepOpen) go(Math.min(current + 1, slides.length - 1)); }
+function prev() { if (!deepOpen) go(Math.max(current - 1, 0)); }
+
+document.getElementById('nextBtn').addEventListener('click', next);
+document.getElementById('prevBtn').addEventListener('click', prev);
+
+// keyboard
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); }
+  else if (e.key === 'ArrowLeft') prev();
+  else if (e.key === 'Escape') { closeMenu(); closeDeep(); }
+  else if (e.key.toLowerCase() === 'm') toggleMenu();
+  else if (e.key.toLowerCase() === 'f') toggleFullscreen();
+});
+
+// scroll / wheel (debounced)
+let wheelLock = false;
+document.getElementById('stage').addEventListener('wheel', (e) => {
+  if (deepOpen || wheelLock) return;
+  if (Math.abs(e.deltaY) < 12) return;
+  wheelLock = true;
+  (e.deltaY > 0 ? next : prev)();
+  setTimeout(() => wheelLock = false, 650);
+}, { passive: true });
+
+// menu
+const menuOverlay = document.getElementById('menuOverlay');
+function toggleMenu(){ menuOverlay.classList.toggle('open'); }
+function closeMenu(){ menuOverlay.classList.remove('open'); }
+document.getElementById('menuBtn').addEventListener('click', toggleMenu);
+document.getElementById('menuClose').addEventListener('click', closeMenu);
+
+// deep-dives
+function closeDeep(){
+  document.querySelectorAll('.deepdive.open').forEach(d => d.classList.remove('open'));
+  deepOpen = false;
+}
+document.querySelectorAll('[data-open]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.getElementById(btn.dataset.open).classList.add('open');
+    deepOpen = true;
+  });
+});
+document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', closeDeep));
+
+function toggleFullscreen(){
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+  else document.exitFullscreen();
+}
+
+/* ============================================================
+   BACKGROUND ANIMATION — ambient spreadsheet grid
+   Faint grid; cells softly light green; values drift in.
+   ============================================================ */
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+let W, H, dpr;
+// Excel-like RECTANGULAR cells: wide columns, short rows
+const LABEL_W = 208, COL_W = 92, ROW_H = 25, HEAD_H = 28;
+const MONO = '"SF Mono", "JetBrains Mono", ui-monospace, Menlo, monospace';
+
+// a realistic underwriting pro-forma, top to bottom
+const ROWS = [
+  ['Units', 'count'],
+  ['Gross Potential Rent', 'money'],
+  ['Vacancy &amp; Credit Loss', 'pct'],
+  ['Effective Gross Income', 'money'],
+  ['Other Income', 'money'],
+  ['Operating Expenses', 'money'],
+  ['Real Estate Taxes', 'money'],
+  ['Insurance', 'money'],
+  ['Management Fee', 'pct'],
+  ['Net Operating Income', 'money'],
+  ['Cap Rate', 'pct'],
+  ['Debt Service', 'money'],
+  ['DSCR', 'ratio'],
+  ['CapEx Reserve', 'money'],
+  ['Cash Flow Before Tax', 'money'],
+  ['Exit Value', 'money'],
+  ['Levered IRR', 'pct'],
+  ['Equity Multiple', 'ratio'],
+  ['Cash-on-Cash', 'pct'],
+];
+const rowLabel = (r) => ROWS[r % ROWS.length][0].replace('&amp;', '&');
+const rowType  = (r) => ROWS[r % ROWS.length][1];
+const colHead  = (c) => c === 0 ? 'T-12' : 'Yr ' + c;
+
+let cells = [], nCols = 0, nRows = 0, fillPtr = 0;
+
+function fmt(type) {
+  const r = Math.random();
+  if (type === 'money') return '$' + (0.3 + r * 2.6).toFixed(2) + 'M';
+  if (type === 'pct')   return (3 + r * 8).toFixed(1) + '%';
+  if (type === 'ratio') return (1 + r * 0.9).toFixed(2) + 'x';
+  if (type === 'count') return String(Math.floor(80 + r * 360));
+  return '';
+}
+
+function build() {
+  nCols = Math.max(1, Math.ceil((W - LABEL_W) / COL_W));
+  nRows = Math.max(1, Math.ceil((H - HEAD_H) / ROW_H));
+  cells = [];
+  for (let r = 0; r < nRows; r++)
+    for (let c = 0; c < nCols; c++) {
+      const t = rowType(r);
+      cells.push({ r, c, type: t, val: fmt(t), filled: false, flash: 0 });
+    }
+  fillPtr = 0;
+}
+
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  build();
+}
+window.addEventListener('resize', resize);
+resize();
+
+let frame = 0;
+function draw() {
+  frame++;
+  ctx.clearRect(0, 0, W, H);
+  const gridW = LABEL_W + nCols * COL_W;
+  const gridH = HEAD_H + nRows * ROW_H;
+
+  // frozen header strip + label column tint
+  ctx.fillStyle = 'rgba(16,124,65,0.05)';
+  ctx.fillRect(0, 0, gridW, HEAD_H);
+  ctx.fillStyle = 'rgba(31,35,41,0.012)';
+  ctx.fillRect(0, 0, LABEL_W, gridH);
+
+  // grid lines
+  ctx.strokeStyle = 'rgba(200,204,209,0.75)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let c = 0; c <= nCols; c++) { const x = LABEL_W + c * COL_W + 0.5; ctx.moveTo(x, 0); ctx.lineTo(x, gridH); }
+  ctx.moveTo(0.5, 0); ctx.lineTo(0.5, gridH);
+  for (let r = 0; r <= nRows; r++) { const y = HEAD_H + r * ROW_H + 0.5; ctx.moveTo(0, y); ctx.lineTo(gridW, y); }
+  ctx.moveTo(0, HEAD_H + 0.5); ctx.lineTo(gridW, HEAD_H + 0.5);
+  ctx.stroke();
+
+  // column headers
+  ctx.textBaseline = 'middle';
+  ctx.font = '600 11px ' + MONO;
+  ctx.fillStyle = 'rgba(106,113,120,0.55)';
+  ctx.textAlign = 'left';
+  ctx.fillText('PRO FORMA', 12, HEAD_H / 2);
+  ctx.textAlign = 'center';
+  for (let c = 0; c < nCols; c++) ctx.fillText(colHead(c), LABEL_W + c * COL_W + COL_W / 2, HEAD_H / 2);
+
+  // row labels
+  ctx.textAlign = 'left';
+  ctx.font = '11px ' + MONO;
+  ctx.fillStyle = 'rgba(106,113,120,0.42)';
+  for (let r = 0; r < nRows; r++) ctx.fillText(rowLabel(r), 12, HEAD_H + r * ROW_H + ROW_H / 2);
+
+  // progressive fill — numbers flow into the model (calm: fewer per frame)
+  for (let k = 0; k < 2 && fillPtr < cells.length; k++) {
+    cells[fillPtr].filled = true;
+    cells[fillPtr].flash = 1;
+    fillPtr++;
+  }
+  // once full, occasionally re-flash a single cell — much less frequent, calmer
+  if (fillPtr >= cells.length && frame % 75 === 0) {
+    const cell = cells[Math.floor(Math.random() * cells.length)];
+    cell.flash = 1; cell.val = fmt(cell.type);
+  }
+
+  // value cells
+  ctx.textAlign = 'center';
+  ctx.font = '11px ' + MONO;
+  for (const cell of cells) {
+    if (!cell.filled) continue;
+    const x = LABEL_W + cell.c * COL_W, y = HEAD_H + cell.r * ROW_H;
+    if (cell.flash > 0) {
+      const e = cell.flash;
+      ctx.save();
+      ctx.shadowColor = 'rgba(16,124,65,0.35)';
+      ctx.shadowBlur = 7 * e;
+      ctx.fillStyle = `rgba(16,124,65,${0.09 * e})`;
+      ctx.fillRect(x + 1, y + 1, COL_W - 1, ROW_H - 1);
+      ctx.strokeStyle = `rgba(16,124,65,${0.28 * e})`;
+      ctx.lineWidth = 1.1;
+      ctx.strokeRect(x + 1, y + 1, COL_W - 1, ROW_H - 1);
+      ctx.restore();
+      cell.flash = Math.max(0, cell.flash - 0.018);
+    }
+    ctx.fillStyle = `rgba(91,97,104,${0.24 + 0.4 * cell.flash})`;
+    ctx.fillText(cell.val, x + COL_W / 2, y + ROW_H / 2);
+  }
+
+  requestAnimationFrame(draw);
+}
+draw();
+
+// deep-link: deck.html#5 opens slide 5
+(function(){ const n = parseInt((location.hash || '').slice(1), 10);
+  if (n >= 1 && n <= slides.length) { document.body.classList.add('no-anim'); go(n - 1); setTimeout(() => document.body.classList.remove('no-anim'), 100); } })();
+</script>
+</body>
+</html>
